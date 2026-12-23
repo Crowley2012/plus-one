@@ -1,1 +1,35 @@
 # PushCount
+
+Do 1 pushup on day 1, 2 on day 2, and so on up to 365 on day 365. That adds up to 66,795.
+
+PushCount is a static site (plain HTML, CSS and JavaScript, no build step) that runs on GitHub Pages. Firebase provides Google sign-in and stores each account's progress. Without an account, progress is saved in the browser.
+
+## Turn on Google sign-in
+
+This is a one-time setup that fits in Firebase's free Spark plan.
+
+1. Go to <https://console.firebase.google.com> and create a project. Analytics isn't needed.
+2. **Authentication > Get started > Sign-in method**: enable **Google** and save.
+3. **Authentication > Settings > Authorized domains**: add `crowley2012.github.io`.
+4. **Firestore Database > Create database**: choose production mode and a nearby location.
+5. **Firestore Database > Rules**: replace the contents with [`firestore.rules`](firestore.rules) and publish.
+6. **Project settings > Your apps > Web (`</>`)**: register an app, then copy its `firebaseConfig` object into [`js/config.js`](js/config.js) in place of `null`.
+
+The config values, including `apiKey`, are public identifiers and are safe to commit. The security rules and authorized domains protect the data.
+
+## Publish
+
+Push to `main`, then in the GitHub repo open **Settings > Pages** and choose **Deploy from a branch**, `main`, `/ (root)`. The site will be at <https://crowley2012.github.io/PushCount/>.
+
+## Develop
+
+```sh
+npm start   # http://localhost:8093
+npm test    # challenge maths
+```
+
+To test sign-in without a real project, run `npx firebase-tools emulators:start --project demo-pushcount` (needs a recent Java) and open `http://localhost:8093/?emulator`.
+
+## Data
+
+Each account has one private document, `users/{uid}`: `{ startDate: "2027-01-01", logs: { "2027-01-01": 1 } }`.

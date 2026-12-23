@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PushCount: one more pushup every day</title>
+<meta name="description" content="Do 1 pushup on day 1, 2 on day 2, and 365 on day 365. PushCount keeps the tally.">
+<meta name="theme-color" content="#1b26b8">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar">
+  <span class="wordmark">PushCount</span>
+  <div class="bar-end">
+    <button class="btn quiet" id="sync-btn" type="button" hidden>Sign in to sync</button>
+    <button class="btn quiet" id="exit-btn" type="button" hidden>Sign out</button>
+    <button class="avatar" id="profile-btn" type="button" aria-label="Your profile" hidden></button>
+  </div>
+</header>
+
+<main>
+  <p id="connecting" hidden>Connecting to your account…</p>
+
+  <section class="stage" id="stage" hidden>
+    <div class="numeral-wrap"><div class="numeral" id="numeral" aria-hidden="true">1</div></div>
+
+    <!-- Signed out -->
+    <div class="panel" id="pitch" hidden>
+      <h1>One more pushup than yesterday, every day for a year.</h1>
+      <p id="pitch-line"></p>
+      <button class="btn google" id="signin-btn" type="button">
+        <svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.7 1.2 9.2 3.6l6.9-6.9C35.9 2.4 30.5 0 24 0 14.6 0 6.5 5.4 2.6 13.2l8 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M47 24.6c0-1.6-.2-3.1-.4-4.6H24v9h12.9c-.6 3-2.3 5.500-4.800 7.200l7.700 6C44.400 38 47 31.800 47 24.600z"/><path fill="#FBBC05" d="M10.500 28.600c-.5-1.500-.8-3-.8-4.600s.3-3.100.8-4.600l-8-6.200C.9 16.500 0 20.100 0 24s.9 7.500 2.600 10.800l7.900-6.200z"/><path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.700-6c-2.200 1.400-4.900 2.300-8.200 2.300-6.300 0-11.600-4.200-13.500-9.900l-8 6.200C6.500 42.600 14.600 48 24 48z"/></svg>
+        Continue with Google
+      </button>
+      <button class="btn link" id="guest-btn" type="button">Try it without an account</button>
+    </div>
+
+    <!-- First run -->
+    <form class="panel" id="onboard" hidden>
+      <h1>When is day 1?</h1>
+      <fieldset>
+        <legend class="sr">Start date</legend>
+        <label class="choice"><input type="radio" name="start" value="today" checked><span>Today</span><small id="opt-today"></small></label>
+        <label class="choice"><input type="radio" name="start" value="newyear"><span>New Year’s Day</span><small id="opt-newyear"></small></label>
+        <label class="choice"><input type="radio" name="start" value="custom"><span>Another day</span><input type="date" id="opt-custom" aria-label="Start date"></label>
+      </fieldset>
+      <label class="check" id="caughtup-row" hidden><input type="checkbox" id="caughtup"> I’ve kept up so far, so mark the earlier days done</label>
+      <button class="btn primary" type="submit">Start counting</button>
+      <button class="btn link" id="import-btn" type="button" hidden></button>
+    </form>
+
+    <!-- Tracker -->
+    <div class="panel" id="tracker" hidden>
+      <div class="daynav">
+        <button class="step" id="prev-day" type="button" aria-label="Previous day">‹</button>
+        <div><h1 id="day-title"></h1><p id="day-date"></p></div>
+        <button class="step" id="next-day" type="button" aria-label="Next day">›</button>
+      </div>
+      <p class="status" id="status" aria-live="polite"></p>
+      <div class="controls" id="controls">
+        <div class="adders">
+          <button class="btn" type="button" data-add="-1" aria-label="Remove 1">−1</button>
+          <button class="btn" type="button" data-add="1" aria-label="Add 1">+1</button>
+          <button class="btn" type="button" data-add="5" aria-label="Add 5">+5</button>
+          <button class="btn" type="button" data-add="10" aria-label="Add 10">+10</button>
+          <label class="exact"><span>Total</span><input id="exact" type="number" inputmode="numeric" min="0" max="9999"></label>
+        </div>
+        <button class="btn primary" id="finish-btn" type="button"></button>
+        <button class="btn" id="floor-btn" type="button">Floor mode</button>
+      </div>
+      <button class="btn link" id="today-btn" type="button">Back to today</button>
+    </div>
+  </section>
+
+  <section class="year" id="year" hidden aria-label="Your year">
+    <dl class="stats" id="stats" hidden>
+      <div><dt>Pushups</dt><dd id="s-total"></dd><dd class="sub">of 66,795</dd></div>
+      <div><dt>Streak</dt><dd id="s-streak"></dd><dd class="sub" id="s-streak-unit"></dd></div>
+      <div><dt>Days done</dt><dd id="s-days"></dd><dd class="sub" id="s-days-of"></dd></div>
+      <div><dt>Owed</dt><dd id="s-owed"></dd><dd class="sub"><span id="s-owed-none">all caught up</span><button class="btn link" id="missed-btn" type="button">Go to first missed day</button></dd></div>
+    </dl>
+    <div class="ramp">
+      <canvas id="ramp" tabindex="0" role="slider" aria-label="Day of the challenge" aria-valuemin="1" aria-valuemax="365"></canvas>
+      <div class="tip" id="tip" hidden></div>
+    </div>
+    <ul class="key" id="key" hidden>
+      <li><i style="background:var(--done)"></i>Done</li>
+      <li><i style="background:var(--owed)"></i>Owed</li>
+      <li><i style="background:var(--ahead)"></i>Still to come</li>
+    </ul>
+  </section>
+</main>
+
+<dialog class="floor" id="floor" aria-label="Floor mode">
+  <button class="floor-tap" id="floor-tap" type="button">
+    <span class="floor-hint" id="floor-hint"></span>
+    <span class="floor-num" id="floor-num"></span>
+    <span class="floor-sub" id="floor-sub"></span>
+  </button>
+  <div class="floor-bar">
+    <button class="btn" id="floor-undo" type="button">Undo one</button>
+    <button class="btn" id="floor-close" type="button">Done</button>
+  </div>
+</dialog>
+
+<dialog class="sheet" id="profile" aria-labelledby="p-name">
+  <div class="who"><span class="avatar big" id="p-photo"></span><div><h2 id="p-name"></h2><p id="p-email"></p></div></div>
+  <p id="p-lifetime"></p>
+  <label class="field">Day 1 of your year <input type="date" id="p-start"></label>
+  <p class="note">Counts stay on the dates you logged them. Moving day 1 changes each date’s target.</p>
+  <div class="row">
+    <button class="btn primary" id="p-save" type="button">Save date</button>
+    <button class="btn" id="p-close" type="button">Close</button>
+  </div>
+  <div class="row foot">
+    <button class="btn link" id="p-signout" type="button">Sign out</button>
+    <button class="btn link" id="p-delete" type="button">Delete my pushup data</button>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" hidden></div>
+<noscript><p style="padding:2rem">PushCount needs JavaScript to run.</p></noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

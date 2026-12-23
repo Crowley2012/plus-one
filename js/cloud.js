@@ -1,0 +1,52 @@
+// Google sign-in and per-account storage. Loaded only when Firebase is configured.
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
+import {
+  getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged, connectAuthEmulator,
+} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
+import {
+  initializeFirestore, persistentLocalCache, persistentMultipleTabManager, connectFirestoreEmulator,
+  doc, onSnapshot, setDoc, updateDoc, deleteDoc, FieldPath,
+} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
+
+export function initCloud(config, { emulator = false } = {}) {
+  const app = initializeApp(config);
+  const auth = getAuth(app);
+  // Persistent cache: reps logged without signal are kept and synced later.
+  const db = initializeFirestore(app, {
+    localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+  });
+  if (emulator) {
+    connectAuthEmulator(auth, 'http://localhost:9099', { disableWarnings: true });
+    connectFirestoreEmulator(db, 'localhost', 8085);
+  }
+
+  return {
+    onUser: (cb) => onAuthStateChanged(auth, cb),
+    signIn() {
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+      return signInWithPopup(auth, provider);
+    },
+    signOut: () => signOut(auth),
+    store(uid) {
+      const ref = doc(db, 'users', uid);
+      return {
+        subscribe(cb, onError) {
+          return onSnapshot(ref, { includeMetadataChanges: true }, (snap) => {
+            if (snap.exists()) cb(snap.data());
+            // A miss from cache only means "offline", not "new account". Treating it
+            // as new would let onboarding overwrite real history.
+            else if (!snap.metadata.fromCache) cb(null);
+          }, onError);
+        },
+        create: (profile) => setDoc(ref, profile),
+        setCounts(changes) {
+          const args = Object.entries(changes).flatMap(([date, n]) => [new FieldPath('logs', date), n]);
+          return updateDoc(ref, ...args);
+        },
+        setStart: (startDate) => updateDoc(ref, { startDate }),
+        remove: () => deleteDoc(ref),
+      };
+    },
+  };
+}

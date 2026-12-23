@@ -1,0 +1,9 @@
+{
+  "name": "pushcount",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "npx --yes http-server -c-1 -p 8093 .",
+    "test": "node --test"
+  }
+}
