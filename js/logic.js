@@ -157,7 +157,7 @@ export const METRES_PER_PUSHUP = 0.4; // roughly how far your shoulders travel o
 export const LANDMARKS = [
   ['Double-decker bus', 4.4], ['Big Ben', 96], ['Great Pyramid', 139], ['Eiffel Tower', 330],
   ['Burj Khalifa', 828], ['Ben Nevis', 1345], ['Mount Fuji', 3776], ['Mont Blanc', 4806],
-  ['Kilimanjaro', 5895], ['Mount Everest', 8849], ['Cruising airliner', 11000],
+  ['Kilimanjaro', 5895], ['Mount Everest', 8849], ['Airliner cruising height', 11000],
   ['Olympus Mons', 21900], ['Edge of space', 100000],
 ].map(([name, metres]) => ({ name, metres }));
 

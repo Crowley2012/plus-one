@@ -17,7 +17,11 @@ const SHAPES = [
   'M0 48q14-4 17-17h14q3 13 17 17zM37 6a5 5 0 1 0 0 10 5 5 0 0 0 0-10z',
   'M24 1q9 9 9 22v9l6 7v7l-9-5H18l-9 5v-7l6-7v-9q0-13 9-22zM24 15a4 4 0 1 0 0 8 4 4 0 0 0 0-8z',
 ];
-const ARTICLES = { 'Double-decker bus': 'a ', 'Cruising airliner': 'a ', 'Great Pyramid': 'the ', 'Eiffel Tower': 'the ', 'Burj Khalifa': 'the ' };
+// How a landmark reads mid-sentence, where that isn't just "level with" its name.
+const REACHED = {
+  'Double-decker bus': 'level with a double-decker bus', 'Great Pyramid': 'level with the Great Pyramid', 'Eiffel Tower': 'level with the Eiffel Tower',
+  'Burj Khalifa': 'level with the Burj Khalifa', 'Airliner cruising height': 'at airliner cruising height', 'Edge of space': 'at the edge of space',
+};
 const num = (n) => n.toLocaleString('en-US');
 export const height = (m) => (m < 10000 ? `${num(m < 100 ? m : Math.round(m))} m` : `${num(Math.round(m / 100) / 10)} km`);
 
@@ -26,7 +30,7 @@ export function renderClimb({ line, list }, total, { demoDay = 0 } = {}) {
   const { metres, steps, next } = climb(total);
   const lead = demoDay ? `By day ${demoDay} you’ll have climbed ${height(metres)}.` : metres ? `You’ve climbed ${height(metres)}.` : 'Your first pushup starts the climb.';
   const rest = !next ? ' You’re in space. There’s nothing left to climb.'
-    : ` ${height(Math.max(0.1, Math.round((next.metres - metres) * 10) / 10))} more and you’re ${next.name === 'Edge of space' ? 'at the edge of space' : `level with ${ARTICLES[next.name] ?? ''}${next.name[0] === 'D' || next.name[0] === 'C' ? next.name.toLowerCase() : next.name}`}.`;
+    : ` ${height(Math.max(0.1, Math.round((next.metres - metres) * 10) / 10))} more and you’re ${REACHED[next.name] ?? `level with ${next.name}`}.`;
   line.textContent = lead + rest;
   if (!built) {
     built = true;
