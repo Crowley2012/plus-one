@@ -30,8 +30,9 @@ Push to `main`, then in the GitHub repo open **Settings > Pages** and choose **D
 ## Develop
 
 ```sh
-npm start   # http://localhost:8093
-npm test    # challenge maths
+npm start      # http://localhost:8093
+npm run stamp  # after changing any js or css, so browsers fetch the new files
+npm test       # challenge maths, and that the stamp is current
 ```
 
 To test sign-in without a real project, run `npx firebase-tools emulators:start --project demo-pushcount` (needs a recent Java) and open `http://localhost:8093/?emulator`.

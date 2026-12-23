@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "start": "npx --yes http-server -c-1 -p 8093 .",
+    "stamp": "node stamp.js",
     "test": "node --test"
   }
 }
