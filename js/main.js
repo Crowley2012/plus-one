@@ -423,8 +423,7 @@ function renderPace() {
 let floorStart = 0, floorEnd = 0, floorReps = 0, floorClock = 0;
 let sound = pref.get('sound');
 const renderSound = () => {
-  $('floor-sound').textContent = sound ? 'Sound on' : 'Sound off';
-  $('floor-sound').setAttribute('aria-pressed', sound);
+  $('floor-sound').textContent = sound ? 'Turn sound off' : 'Turn sound on';
 };
 $('floor-sound').onclick = () => {
   sound = !sound;
@@ -574,6 +573,8 @@ async function drawCard() {
   $('h-image').src = $('h-save').href = cardUrl;
 }
 const cardFailed = (err) => { console.error(err); toast('Couldn’t make the image. Try again.'); };
+// Saving and copying by hand are only for browsers that can't open a share menu with a picture.
+const showManualShare = (on) => { show('h-copy', on); show('h-save', on); };
 $('share-btn').onclick = async () => {
   let saved = null;
   try { saved = localStorage.getItem('plusone.name'); } catch { /* not remembered */ }
@@ -582,9 +583,7 @@ $('share-btn').onclick = async () => {
   const canSend = Boolean(navigator.canShare?.({ files: [cardFile] }));
   show('h-share', canSend);
   $('h-copy').classList.toggle('primary', !canSend);
-  // Opens the messages app with the text and link filled in. Computers rarely have one.
-  show('h-text', matchMedia('(pointer: coarse)').matches);
-  $('h-text').href = `sms:?&body=${encodeURIComponent(shareMessage())}`;
+  showManualShare(!canSend);
   $('share').showModal();
 };
 $('h-name').oninput = () => {
@@ -593,9 +592,10 @@ $('h-name').oninput = () => {
 };
 // The link goes in the text: messaging apps often drop a separate url when there's a picture.
 $('h-share').onclick = () => navigator.share({ files: [cardFile], text: shareMessage() }).catch((err) => {
-  if (err.name === 'AbortError') return; // they closed the share menu
-  $('share').close();
-  toast('Sharing didn’t work. Save the image or copy the link instead.');
+  // They closed the share menu, or tapped again while it was opening.
+  if (err.name === 'AbortError' || err.name === 'InvalidStateError') return;
+  console.error(err);
+  showManualShare(true);
 });
 $('h-copy').onclick = async () => {
   try {

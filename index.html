@@ -17,8 +17,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
 <!-- The versions below are written by `npm run stamp`. -->
-<script type="importmap">{"imports":{"./js/board.js":"./js/board.js?v=561715c9","./js/calendar.js":"./js/calendar.js?v=561715c9","./js/climb.js":"./js/climb.js?v=561715c9","./js/cloud.js":"./js/cloud.js?v=561715c9","./js/config.js":"./js/config.js?v=561715c9","./js/fx.js":"./js/fx.js?v=561715c9","./js/guest.js":"./js/guest.js?v=561715c9","./js/insights.js":"./js/insights.js?v=561715c9","./js/logic.js":"./js/logic.js?v=561715c9","./js/main.js":"./js/main.js?v=561715c9","./js/medals.js":"./js/medals.js?v=561715c9","./js/ramp.js":"./js/ramp.js?v=561715c9","./js/share.js":"./js/share.js?v=561715c9"}}</script>
-<link rel="stylesheet" href="style.css?v=561715c9">
+<script type="importmap">{"imports":{"./js/board.js":"./js/board.js?v=8089f0e4","./js/calendar.js":"./js/calendar.js?v=8089f0e4","./js/climb.js":"./js/climb.js?v=8089f0e4","./js/cloud.js":"./js/cloud.js?v=8089f0e4","./js/config.js":"./js/config.js?v=8089f0e4","./js/fx.js":"./js/fx.js?v=8089f0e4","./js/guest.js":"./js/guest.js?v=8089f0e4","./js/insights.js":"./js/insights.js?v=8089f0e4","./js/logic.js":"./js/logic.js?v=8089f0e4","./js/main.js":"./js/main.js?v=8089f0e4","./js/medals.js":"./js/medals.js?v=8089f0e4","./js/ramp.js":"./js/ramp.js?v=8089f0e4","./js/share.js":"./js/share.js?v=8089f0e4"}}</script>
+<link rel="stylesheet" href="style.css?v=8089f0e4">
 </head>
 <body>
 <header class="bar">
@@ -163,7 +163,7 @@
   <div class="floor-bar">
     <button class="btn" id="floor-undo" type="button">Undo</button>
     <span id="floor-pace"></span>
-    <button class="btn" id="floor-sound" type="button" aria-pressed="false">Sound</button>
+    <button class="btn" id="floor-sound" type="button">Turn sound on</button>
     <button class="btn" id="floor-close" type="button">Done</button>
   </div>
 </dialog>
@@ -199,10 +199,9 @@
   <img id="h-image" alt="Your progress card: today’s day number, your totals and the year so far">
   <label class="field">Name on the card <input type="text" id="h-name" maxlength="24" autocomplete="nickname"></label>
   <div class="share-actions">
-    <button class="btn primary" id="h-share" type="button">Send the card</button>
-    <a class="btn" id="h-text">Text a link</a>
-    <button class="btn" id="h-copy" type="button">Copy link</button>
-    <a class="btn" id="h-save" download="plus-one.png">Save image</a>
+    <button class="btn primary" id="h-share" type="button">Share</button>
+    <button class="btn" id="h-copy" type="button" hidden>Copy link</button>
+    <a class="btn" id="h-save" download="plus-one.png" hidden>Save image</a>
   </div>
   <div class="row foot end"><button class="btn" id="h-close" type="button">Close</button></div>
 </dialog>
@@ -245,6 +244,6 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 <noscript><p style="padding:2rem">Plus One needs JavaScript to run.</p></noscript>
-<script type="module" src="js/main.js?v=561715c9"></script>
+<script type="module" src="js/main.js?v=8089f0e4"></script>
 </body>
 </html>

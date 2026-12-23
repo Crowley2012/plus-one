@@ -364,7 +364,9 @@ a.btn { color: inherit; text-decoration: none; display: inline-flex; align-items
   .stats { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 1rem; }
   .months { grid-template-columns: repeat(3, 1fr); gap: 1rem; }
   .months > div > div { gap: 2px; }
+  .floor-bar { flex-wrap: wrap; }
   .floor-bar .btn { padding-inline: .7rem; }
+  #floor-pace { order: -1; flex-basis: 100%; min-height: 1.5em; }
   .landmarks { gap: .75rem; }
   .medals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ranks li { grid-template-columns: 2rem auto minmax(0, 1fr); }

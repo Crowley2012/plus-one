@@ -82,7 +82,7 @@ function note(freq, at, length, volume) {
 export function repSound(share, done) {
   try {
     audio ??= new AudioContext();
-    if (audio.state === 'suspended') audio.resume();
+    if (audio.state !== 'running') audio.resume(); // iOS also has 'interrupted', after a call or a locked screen
     const t = audio.currentTime;
     if (done) [523, 659, 784, 1047].forEach((f, i) => note(f, t + i * 0.09, 0.5, 0.2));
     else note(260 + 260 * share, t, 0.12, 0.25);
