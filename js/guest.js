@@ -21,15 +21,20 @@ export function guestStore() {
       return () => { notify = () => {}; removeEventListener('storage', onStorage); };
     },
     async create(profile) { save(profile); },
-    async setCounts(changes) {
+    async setCounts(changes, late = {}) {
       const p = readGuest();
       if (!p) return;
       Object.assign(p.logs, changes);
+      p.late = { ...p.late, ...late };
       save(p);
     },
     async setStart(startDate) {
       const p = readGuest();
       if (p) save({ ...p, startDate });
+    },
+    async prestige(startDate, years) {
+      const p = readGuest();
+      if (p) save({ ...p, startDate, years });
     },
     async remove() { clearGuest(); notify(null); },
   };

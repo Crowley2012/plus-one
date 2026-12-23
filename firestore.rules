@@ -9,12 +9,18 @@ service cloud.firestore {
       }
       function isValid() {
         let d = request.resource.data;
-        return d.keys().hasOnly(['startDate', 'logs'])
+        return d.keys().hasOnly(['startDate', 'logs', 'late', 'years'])
           && d.keys().hasAll(['startDate', 'logs'])
           && d.startDate is string
           && d.startDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
           && d.logs is map
-          && d.logs.size() <= 8000;
+          && d.logs.size() <= 8000
+          // Dates that were filled in after the day was over.
+          && d.get('late', {}) is map
+          && d.get('late', {}).size() <= 8000
+          // Start dates of finished years, one per prestige.
+          && d.get('years', []) is list
+          && d.get('years', []).size() <= 50;
       }
       allow read, delete: if isOwner();
       allow create, update: if isOwner() && isValid();
@@ -28,16 +34,19 @@ service cloud.firestore {
       function isEntry() {
         let d = request.resource.data;
         let fields = ['name', 'startDate', 'total', 'daysDone', 'streak', 'streakThrough'];
-        return d.keys().hasOnly(fields)
+        let prestige = d.get('prestige', 0);
+        return d.keys().hasOnly(fields.concat(['prestige']))
           && d.keys().hasAll(fields)
           && d.name is string && d.name.size() >= 1 && d.name.size() <= 24
           && d.startDate is string && d.startDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
           && d.streakThrough is string && d.streakThrough.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
-          && d.total is int && d.total <= 365 * 9999
+          && prestige is int && prestige >= 0 && prestige <= 50
+          && d.total is int && d.total <= 365 * 9999 * (prestige + 1)
           && d.daysDone is int && d.daysDone >= 0 && d.daysDone <= 365
-          && d.streak is int && d.streak >= 0 && d.streak <= d.daysDone
-          // Finishing n different days takes at least 1 + 2 + ... + n pushups.
-          && d.total * 2 >= d.daysDone * (d.daysDone + 1);
+          && d.streak is int && d.streak >= 0 && d.streak <= d.daysDone + 365 * prestige
+          // Finishing n different days takes at least 1 + 2 + ... + n pushups,
+          // and each prestige takes a whole year of 66,795.
+          && d.total * 2 >= d.daysDone * (d.daysDone + 1) + prestige * 133590;
       }
       allow read: if request.auth != null;
       allow create, update: if isMe() && isEntry();

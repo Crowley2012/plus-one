@@ -22,6 +22,10 @@ let view = null;       // L.summarize(profile)
 let today = L.localISO();
 let selected = DEMO_DAY;
 let pending = {};      // counts not yet handed to the store
+let pendingLate = {};  // dates in `pending` that were filled in after the day was over
+const onTime = new Set(); // days finished in time, then lowered: restoring one isn't late
+let floorDate = null;  // the date floor mode was opened, so a set that crosses midnight still counts
+let freshBadges = [];  // names earned but not announced yet
 let flushTimer = 0;
 let board = null;      // leaderboard access, signed-in users only
 let myEntry;           // own leaderboard entry; undefined = not loaded, null = none yet
@@ -40,12 +44,19 @@ function openStore(next) {
   profile = undefined;
   view = null;
   selected = DEMO_DAY;
-  for (const id of ['floor', 'profile', 'board']) if ($(id).open) $(id).close();
+  onTime.clear();
+  freshBadges = [];
+  for (const id of ['floor', 'profile', 'board', 'badges', 'prestige']) if ($(id).open) $(id).close();
   if (!store) return render();
   render();
   unsubscribe = store.subscribe((data) => {
     const first = !profile;
-    profile = data && { startDate: data.startDate, logs: { ...data.logs, ...pending } };
+    profile = data && {
+      startDate: data.startDate,
+      logs: { ...data.logs, ...pending },
+      late: { ...data.late, ...pendingLate },
+      years: data.years ?? [],
+    };
     if (profile && first) selected = homeDay();
     render();
     if (profile && first) { ramp.intro(); publishEntry(); }
@@ -62,21 +73,36 @@ function setCount(day, value) {
   const date = L.dateOfDay(profile.startDate, day);
   const before = L.cleanCount(profile.logs[date] ?? 0);
   if (n === before) return;
+  const had = earnedNames();
+  if (date < today && before >= day && n < day && !profile.late[date]) onTime.add(date);
+  if (!onTime.has(date) && L.isLate(day, date, before, n, floorDate ?? today)) profile.late[date] = pendingLate[date] = true;
   profile.logs[date] = n;
   pending[date] = n;
   clearTimeout(flushTimer);
   flushTimer = setTimeout(flush, 500);
   if (n > before) replay($('numeral'));
   render();
+  celebrate(had);
+}
+
+const earnedNames = () => L.badges(profile, today).filter((b) => b.earned).map((b) => b.name);
+/** Announce badges earned since `had`. Floor mode covers the toast, so they wait until it closes. */
+function celebrate(had = []) {
+  const now = earnedNames();
+  freshBadges = [...new Set([...freshBadges, ...now.filter((name) => !had.includes(name))])].filter((name) => now.includes(name));
+  if ($('floor').open || !freshBadges.length) return;
+  toast(`New badge${freshBadges.length === 1 ? '' : 's'}: ${freshBadges.join(', ')}`);
+  freshBadges = [];
 }
 
 // Taps are batched so a set of 100 isn't 100 database writes.
 function flush() {
   clearTimeout(flushTimer);
   if (!store || !Object.keys(pending).length) return;
-  const changes = pending;
+  const changes = pending, late = pendingLate;
   pending = {};
-  store.setCounts(changes).catch(saveFailed);
+  pendingLate = {};
+  store.setCounts(changes, late).catch(saveFailed);
   publishEntry();
 }
 const saveFailed = (err) => { console.error(err); toast('That didn’t save. Check your connection and try again.'); };
@@ -92,7 +118,7 @@ function replay(el) {
 function describe(day) {
   if (!profile) return `Day ${day}: ${plural(day, 'pushup')}`;
   const head = `Day ${day}, ${shortDate(L.dateOfDay(profile.startDate, day))}`;
-  return day <= view.lastOpen ? `${head}: ${num(view.counts[day])} of ${day}` : `${head}: ${plural(day, 'pushup')}`;
+  return day <= view.lastOpen ? `${head}: ${num(view.counts[day])} of ${day}${view.meh[day] ? ', meh' : ''}` : `${head}: ${plural(day, 'pushup')}`;
 }
 
 function monthTicks(startDate) {
@@ -122,6 +148,8 @@ function render() {
   show('board-btn', tracking && board);
   show('exit-btn', user && !tracking);
   show('sync-btn', store && !user && cloud);
+  const prestige = profile?.years.length ?? 0;
+  document.documentElement.dataset.prestige = prestige && ((prestige - 1) % 4) + 1;
   if (loading) return;
 
   view = tracking ? L.summarize(profile, today) : null;
@@ -144,6 +172,7 @@ function render() {
   ramp.update({
     selected,
     counts: view?.counts ?? Array.from({ length: L.DAYS + 1 }, (_, d) => d),
+    meh: view?.meh ?? [],
     lastOpen: view?.lastOpen ?? selected,
     todayNumber: view?.todayNumber ?? 0,
     months: monthTicks(startDate),
@@ -151,7 +180,7 @@ function render() {
 }
 
 function renderTracker() {
-  const { counts, lastOpen, todayNumber, owed, streak, total, daysDone, firstMissed } = view;
+  const { counts, lastOpen, todayNumber, owed, streak, total, daysDone, mehDays, firstMissed, yearDone } = view;
   const date = L.dateOfDay(profile.startDate, selected);
   const count = counts[selected];
   const left = selected - count;
@@ -170,7 +199,18 @@ function renderTracker() {
   } else if (left > 0) status = count ? `${num(count)} done, ${num(left)} to go.` : `${plural(selected, 'pushup')} to do.`;
   else if (left < 0) status = `Done, plus ${num(-left)} extra.`;
   else status = selected === L.DAYS ? 'Done. That’s the whole climb.' : isToday ? `Done. Tomorrow is ${selected + 1}.` : 'Done.';
-  $('status').textContent = status;
+  const meh = view.meh[selected];
+  $('status').textContent = meh ? `Meh. ${status}` : status;
+  const note = meh ? 'You logged this one after the day was over.'
+    : !open || left <= 0 ? ''
+    : isToday ? 'Log it by midnight or it’s a meh.'
+    : 'This day is over, so finishing it now earns a meh.';
+  $('day-note').textContent = note;
+  show('day-note', note);
+  const prestige = profile.years.length;
+  $('prestige-tag').textContent = `★ Prestige ${prestige}`;
+  show('prestige-tag', prestige);
+  show('prestige-btn', yearDone);
 
   show('controls', open);
   $('finish-btn').textContent = left > 0 ? (count ? `Did the last ${num(left)}` : `Did all ${num(selected)}`) : 'Day complete';
@@ -184,8 +224,10 @@ function renderTracker() {
   $('s-streak').textContent = num(streak);
   $('s-streak-unit').textContent = streak === 1 ? 'day' : 'days';
   $('s-days').textContent = num(daysDone);
-  $('s-days-of').textContent = `of ${num(lastOpen)} so far`;
+  $('s-days-of').textContent = `of ${num(lastOpen)} so far${mehDays ? `, ${num(mehDays)} meh` : ''}`;
   $('s-owed').textContent = num(owed);
+  const all = L.badges(profile, today);
+  $('s-badges').textContent = `${all.filter((b) => b.earned).length}/${all.length}`;
   show('s-owed-none', !firstMissed);
   show('missed-btn', firstMissed);
 
@@ -248,7 +290,12 @@ $('guest-btn').onclick = () => openStore(guestStore());
 /* ---------- onboarding ---------- */
 
 const nextNewYear = () => (today.endsWith('-01-01') ? today : `${Number(today.slice(0, 4)) + 1}-01-01`);
-const startLimits = () => ({ min: L.addDays(today, 1 - L.DAYS), max: L.addDays(today, 366) });
+const startLimits = () => {
+  const min = L.addDays(today, 1 - L.DAYS);
+  const last = profile?.years.at(-1); // a new year can't overlap a finished one
+  const free = last ? L.nextStart(last) : min;
+  return { min: free > min ? free : min, max: L.addDays(today, 366) };
+};
 const validStart = (iso) => {
   const { min, max } = startLimits();
   return L.isISODate(iso) && iso >= min && iso <= max;
@@ -319,6 +366,7 @@ function renderFloor() {
   $('floor-undo').disabled = count === 0;
 }
 $('floor-btn').onclick = () => {
+  floorDate = today;
   $('floor').showModal();
   $('floor-tap').focus({ focusVisible: false });
   renderFloor();
@@ -334,7 +382,13 @@ $('floor-tap').onclick = () => {
 };
 $('floor-undo').onclick = () => add(-1);
 $('floor-close').onclick = () => $('floor').close();
-$('floor').onclose = () => { flush(); wakeLock?.release(); wakeLock = null; };
+$('floor').onclose = () => {
+  floorDate = null;
+  flush();
+  wakeLock?.release();
+  wakeLock = null;
+  if (profile) celebrate(earnedNames());
+};
 
 /* ---------- profile ---------- */
 
@@ -353,6 +407,8 @@ $('p-save').onclick = () => {
   $('profile').close();
   if (start === profile.startDate) return;
   if (!validStart(start)) return toast('Pick a start date within the past or coming year.');
+  // Moving on from a finished year is a prestige, whichever button they used.
+  if (view.yearDone && start >= L.nextStart(profile.startDate)) return prestigeTo(start);
   flush();
   profile.startDate = start;
   selected = homeDay();
@@ -365,10 +421,62 @@ $('p-delete').onclick = () => {
   if (!confirm('Delete every pushup you’ve logged, including your leaderboard entry? This can’t be undone.')) return;
   clearTimeout(flushTimer);
   pending = {};
+  pendingLate = {};
   $('profile').close();
   store.remove().catch(saveFailed);
   board?.remove().catch(saveFailed);
 };
+
+/* ---------- badges and prestige ---------- */
+
+$('badges-btn').onclick = () => {
+  const make = (tag, textContent) => Object.assign(document.createElement(tag), { textContent });
+  $('g-list').replaceChildren(...L.badges(profile, today).map(({ name, how, have, goal, earned }) => {
+    const li = document.createElement('li');
+    li.classList.toggle('earned', earned);
+    li.append(make('strong', name), make('p', how));
+    if (earned) li.append(make('small', '★ Earned'));
+    else {
+      const bar = Object.assign(document.createElement('progress'), { max: goal, value: have });
+      bar.setAttribute('aria-hidden', 'true'); // the text below says the same
+      li.append(bar, make('small', `${num(have)} of ${num(goal)}`));
+    }
+    return li;
+  }));
+  $('badges').showModal();
+};
+$('g-close').onclick = () => $('badges').close();
+
+$('prestige-btn').onclick = () => {
+  const min = L.nextStart(profile.startDate);
+  const { min: earliest, max } = startLimits();
+  $('r-title').textContent = `Prestige ${profile.years.length + 1}`;
+  Object.assign($('r-start'), { min: min > earliest ? min : earliest, max, value: min > today ? min : today });
+  $('prestige').showModal();
+};
+$('r-close').onclick = () => $('prestige').close();
+$('r-go').onclick = () => {
+  const start = $('r-start').value;
+  if (!validStart(start) || start < L.nextStart(profile.startDate)) {
+    $('r-start').reportValidity();
+    return;
+  }
+  $('prestige').close();
+  prestigeTo(start);
+};
+
+function prestigeTo(start) {
+  flush();
+  const had = earnedNames();
+  profile.years = [...profile.years, profile.startDate];
+  profile.startDate = start;
+  selected = homeDay();
+  render();
+  ramp.intro();
+  store.prestige(start, profile.years).catch(saveFailed);
+  publishEntry();
+  celebrate(had);
+}
 
 /* ---------- leaderboard ---------- */
 
@@ -429,6 +537,12 @@ function renderBoard() {
     cell(1 + rows.findIndex((o) => o[by] === r[by]));
     cell(r.uid === user.uid ? `${r.name} (you)` : r.name,
       day < 1 ? `Starts ${shortDate(r.startDate)}` : day > L.DAYS ? 'Year finished' : `On day ${day}`);
+    if (r.prestige) {
+      const star = Object.assign(document.createElement('span'), { className: 'star', textContent: ` ★${num(r.prestige)}`, title: `Prestige ${r.prestige}` });
+      star.setAttribute('aria-label', `, prestige ${r.prestige}`);
+      star.setAttribute('role', 'img');
+      tr.cells[1].firstChild.after(star);
+    }
     cell(num(r.total));
     cell(num(r.streak));
     cell(num(r.daysDone));

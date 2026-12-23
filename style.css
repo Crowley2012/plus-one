@@ -4,12 +4,18 @@
   --ink: #f5f7ff;
   --soft: #c9cffb;
   --done: #ffd60a;
+  --meh: #a99f8c;
   --owed: #ff7a6b;
   --ahead: #4452e2;
   --line: #6b78f0;
   --gutter: clamp(1.1rem, 4vw, 3.5rem);
   color-scheme: dark;
 }
+/* Each prestige earns a new accent; the four colors repeat after that. */
+[data-prestige="1"] { --done: #5ff0b0; }
+[data-prestige="2"] { --done: #7be0ff; }
+[data-prestige="3"] { --done: #ffa5ee; }
+[data-prestige="4"] { --done: #c6ff4a; }
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
 html { background: var(--ground); -webkit-text-size-adjust: 100%; }
@@ -51,7 +57,7 @@ h1 { font-size: clamp(1.6rem, 2.6vw, 2.3rem); }
 .btn:active { transform: translateY(2px); }
 .btn:disabled { opacity: .45; cursor: default; transform: none; border-color: var(--line); }
 .btn.primary { background: var(--done); border-color: var(--done); color: #10176f; }
-.btn.primary:hover { background: #ffe45c; border-color: #ffe45c; }
+.btn.primary:hover:enabled { background: color-mix(in srgb, var(--done), #fff 30%); border-color: transparent; }
 .btn.google { background: #fff; border-color: #fff; color: #1f1f1f; display: inline-flex; align-items: center; justify-content: center; gap: .7rem; }
 .btn.google:hover { background: #e8ebff; }
 .btn.quiet { min-height: 2.6rem; font-size: .95rem; }
@@ -120,6 +126,8 @@ input[type=date], input[type=number], input[type=text], select {
 .exact span { position: absolute; top: -1.35rem; left: 0; font-size: .82rem; color: var(--soft); }
 .exact input { width: 100%; height: 100%; border-radius: 8px; font-weight: 650; }
 
+.panel .prestige, .star { color: var(--done); font-weight: 650; }
+
 /* Year */
 .stats { display: flex; flex-wrap: wrap; gap: 1.25rem clamp(1.5rem, 4vw, 3.5rem); padding: 0 var(--gutter); }
 .stats dt { color: var(--soft); font-size: .95rem; }
@@ -132,7 +140,7 @@ input[type=date], input[type=number], input[type=text], select {
   position: absolute; transform: translateX(-50%); pointer-events: none; white-space: nowrap;
   background: var(--ink); color: #10176f; font-size: .9rem; font-weight: 600; padding: .3rem .6rem; border-radius: 6px;
 }
-.key { list-style: none; display: flex; gap: 1.25rem; padding: .75rem var(--gutter) 0; font-size: .9rem; color: var(--soft); }
+.key { list-style: none; display: flex; flex-wrap: wrap; gap: .4rem 1.25rem; padding: .75rem var(--gutter) 0; font-size: .9rem; color: var(--soft); }
 .key li { display: flex; align-items: center; gap: .45rem; }
 .key i { width: .7rem; height: .7rem; border-radius: 2px; }
 .year { padding-bottom: max(1.5rem, env(safe-area-inset-bottom)); }
@@ -174,6 +182,15 @@ tr.me td:first-child { color: var(--done); }
 .panel .fine { font-size: .92rem; }
 .join { display: grid; grid-template-columns: minmax(0, 1fr); gap: .6rem; }
 .join input { flex: 1; min-width: 0; background: var(--ground); }
+
+.badges { list-style: none; padding: 0; max-height: 60dvh; display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .6rem; }
+.badges li { border: 2px solid var(--line); border-radius: 8px; padding: .7rem .9rem; color: var(--soft); }
+.badges li.earned { border-color: var(--done); background: var(--ground); }
+.badges strong { display: block; color: var(--ink); }
+.badges .earned strong { color: var(--done); }
+.badges p { font-size: .95rem; }
+.badges progress { width: 100%; height: .4rem; accent-color: var(--done); }
+.badges small { font-size: .85rem; font-variant-numeric: tabular-nums; }
 
 .floor { width: 100vw; height: 100dvh; max-width: none; max-height: none; background: var(--done); color: #10176f; }
 .floor[open] { display: flex; flex-direction: column; }

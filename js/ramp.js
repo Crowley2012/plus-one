@@ -9,7 +9,7 @@ export class Ramp {
   constructor(canvas, tip, { onSelect, describe }) {
     Object.assign(this, { canvas, tip, onSelect, describe });
     this.ctx = canvas.getContext('2d');
-    this.state = { counts: [], selected: 1, lastOpen: 0, todayNumber: 0, months: [] };
+    this.state = { counts: [], meh: [], selected: 1, lastOpen: 0, todayNumber: 0, months: [] };
     this.reveal = 1;
     new ResizeObserver(() => this.draw()).observe(canvas);
 
@@ -73,7 +73,7 @@ export class Ramp {
 
   draw() {
     const { canvas, ctx } = this;
-    const { counts, selected, lastOpen, todayNumber, months } = this.state;
+    const { counts, meh, selected, lastOpen, todayNumber, months } = this.state;
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
     const dpr = devicePixelRatio || 1;
@@ -81,7 +81,7 @@ export class Ramp {
     canvas.height = Math.round(h * dpr);
     const css = getComputedStyle(canvas);
     const color = (name) => css.getPropertyValue(name).trim();
-    const colors = { done: color('--done'), owed: color('--owed'), ahead: color('--ahead'), ink: color('--ink') };
+    const colors = { done: color('--done'), meh: color('--meh'), owed: color('--owed'), ahead: color('--ahead'), ink: color('--ink') };
 
     const W = canvas.width, base = Math.round((h - AXIS) * dpr), top = base - HEAD * dpr;
     const pitch = W / DAYS;
@@ -98,7 +98,7 @@ export class Ramp {
       ctx.fillRect(x, base - full, bw, full);
       const share = isOpen ? Math.min(1, (counts[day] ?? 0) / day) : 0;
       if (share) {
-        ctx.fillStyle = colors.done;
+        ctx.fillStyle = meh[day] ? colors.meh : colors.done;
         ctx.fillRect(x, base - full * share, bw, full * share);
       }
     }

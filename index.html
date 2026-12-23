@@ -59,10 +59,14 @@
     <div class="panel" id="tracker" hidden>
       <div class="daynav">
         <button class="step" id="prev-day" type="button" aria-label="Previous day">‹</button>
-        <div><h1 id="day-title"></h1><p id="day-date"></p></div>
+        <div><h1 id="day-title"></h1><p id="day-date"></p><p class="prestige" id="prestige-tag" hidden></p></div>
         <button class="step" id="next-day" type="button" aria-label="Next day">›</button>
       </div>
-      <p class="status" id="status" aria-live="polite"></p>
+      <div aria-live="polite">
+        <p class="status" id="status"></p>
+        <p id="day-note" hidden></p>
+      </div>
+      <button class="btn primary" id="prestige-btn" type="button" hidden>Prestige and start a new year</button>
       <div class="controls" id="controls">
         <div class="adders">
           <button class="btn" type="button" data-add="-1" aria-label="Remove 1">−1</button>
@@ -84,6 +88,7 @@
       <div><dt>Streak</dt><dd id="s-streak"></dd><dd class="sub" id="s-streak-unit"></dd></div>
       <div><dt>Days done</dt><dd id="s-days"></dd><dd class="sub" id="s-days-of"></dd></div>
       <div><dt>Owed</dt><dd id="s-owed"></dd><dd class="sub"><span id="s-owed-none">all caught up</span><button class="btn link" id="missed-btn" type="button">Go to first missed day</button></dd></div>
+      <div><dt>Badges</dt><dd id="s-badges"></dd><dd class="sub"><button class="btn link" id="badges-btn" type="button">See all badges</button></dd></div>
     </dl>
     <div class="ramp">
       <canvas id="ramp" tabindex="0" role="slider" aria-label="Day of the challenge" aria-valuemin="1" aria-valuemax="365"></canvas>
@@ -91,6 +96,7 @@
     </div>
     <ul class="key" id="key" hidden>
       <li><i style="background:var(--done)"></i>Done</li>
+      <li><i style="background:var(--meh)"></i>Meh, logged late</li>
       <li><i style="background:var(--owed)"></i>Owed</li>
       <li><i style="background:var(--ahead)"></i>Still to come</li>
     </ul>
@@ -121,6 +127,23 @@
   <div class="row foot">
     <button class="btn link" id="p-signout" type="button">Sign out</button>
     <button class="btn link" id="p-delete" type="button">Delete my pushup data</button>
+  </div>
+</dialog>
+
+<dialog class="sheet wide" id="badges" aria-labelledby="g-title">
+  <h2 id="g-title">Badges</h2>
+  <ul class="badges scroll" id="g-list"></ul>
+  <div class="row foot end"><button class="btn" id="g-close" type="button">Close</button></div>
+</dialog>
+
+<dialog class="sheet" id="prestige" aria-labelledby="r-title">
+  <h2 id="r-title"></h2>
+  <p>You go back to day 1 with a new color and a star on the leaderboard. Your badges and all-time pushups stay with you.</p>
+  <label class="field">Your new day 1 <input type="date" id="r-start" required></label>
+  <p class="note">You can’t edit the finished year after this.</p>
+  <div class="row">
+    <button class="btn primary" id="r-go" type="button">Prestige</button>
+    <button class="btn" id="r-close" type="button">Not yet</button>
   </div>
 </dialog>
 

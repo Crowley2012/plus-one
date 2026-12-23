@@ -56,11 +56,12 @@ export function initCloud(config, { emulator = false } = {}) {
           }, onError);
         },
         create: (profile) => setDoc(ref, profile),
-        setCounts(changes) {
-          const args = Object.entries(changes).flatMap(([date, n]) => [new FieldPath('logs', date), n]);
-          return updateDoc(ref, ...args);
+        setCounts(changes, late = {}) {
+          const args = (field, values) => Object.entries(values).flatMap(([date, v]) => [new FieldPath(field, date), v]);
+          return updateDoc(ref, ...args('logs', changes), ...args('late', late));
         },
         setStart: (startDate) => updateDoc(ref, { startDate }),
+        prestige: (startDate, years) => updateDoc(ref, { startDate, years }),
         remove: () => deleteDoc(ref),
       };
     },
