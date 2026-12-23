@@ -175,12 +175,12 @@ export function insights(profile, today) {
       date: dateOfDay(startDate, i + 1), count: counts[i + 1], done: counts[i + 1] > i, late: meh[i + 1],
     }))).filter((d) => d.date < today || d.done);
 
-  const weekdays = Array.from({ length: 7 }, () => ({ days: 0, onTime: 0 })); // Sunday first
+  const weekdays = Array.from({ length: 7 }, () => ({ days: 0, onTime: 0, late: 0 })); // Sunday first
   let best = null, longest = 0, run = 0, previous = null;
   for (const d of days) {
     const weekday = weekdays[new Date(toUTC(d.date)).getUTCDay()];
     weekday.days++;
-    if (d.done && !d.late) weekday.onTime++;
+    if (d.done) weekday[d.late ? 'late' : 'onTime']++;
     if (d.count > (best?.count ?? 0)) best = d;
     if (previous && daysBetween(previous, d.date) !== 1) run = 0;
     run = d.done ? run + 1 : 0;

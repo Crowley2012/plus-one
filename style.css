@@ -210,8 +210,10 @@ input[type=date], input[type=number], input[type=text], select {
 .weekdays { list-style: none; padding: 0; margin-top: .75rem; display: grid; gap: .55rem; font-variant-numeric: tabular-nums; }
 .weekdays li { display: grid; grid-template-columns: 2.6rem 1fr 3rem; align-items: center; gap: .6rem; position: relative; font-size: .95rem; }
 .weekdays li > :last-child { text-align: right; }
-.track { height: .8rem; background: var(--ahead); border-radius: 0 4px 4px 0; overflow: hidden; }
-.track i { display: block; height: 100%; background: var(--done); border-radius: 0 4px 4px 0; }
+.track { display: flex; height: .8rem; background: var(--ahead); border-radius: 0 4px 4px 0; overflow: hidden; }
+.track i { height: 100%; background: var(--done); }
+.track i:last-child { border-radius: 0 4px 4px 0; }
+.track i.late { background: var(--meh); }
 [data-tip]:is(:hover, :focus-visible)::after {
   content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + .3rem); transform: translateX(-50%); z-index: 3; pointer-events: none; white-space: nowrap;
   background: var(--ink); color: #10176f; font-size: .9rem; font-weight: 600; padding: .3rem .6rem; border-radius: 6px;

@@ -105,7 +105,7 @@ test('insights skip an unfinished today and count late days as off time', () => 
   const p = { startDate, logs: { ...L.caughtUpLogs(startDate, '2027-01-15'), '2027-01-15': 3 }, late: { '2027-01-08': true } };
   const s = L.insights(p, '2027-01-15');
   assert.deepEqual([s.days, s.longest, s.lastWeek, s.weekBefore], [14, 14, 77, 28]);
-  assert.deepEqual(s.weekdays[5], { days: 2, onTime: 1 });
+  assert.deepEqual(s.weekdays[5], { days: 2, onTime: 1, late: 1 });
   assert.equal(s.best.date, '2027-01-14');
   assert.deepEqual([s.left, s.daysLeft], [L.YEAR_TOTAL - 105 - 3, 351]);
   const empty = L.insights({ startDate, logs: {} }, startDate);

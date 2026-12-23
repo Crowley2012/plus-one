@@ -37,22 +37,25 @@ export function renderInsights(ids, { profile, view, today, describe, shortDate,
   }));
 
   const ready = s.days >= 7;
-  const rate = (w) => (w.days ? w.onTime / w.days : 0);
+  const rate = (w) => (w.days ? (w.onTime + w.late) / w.days : 0);
   const best = Math.max(...s.weekdays.map(rate)), worst = Math.min(...s.weekdays.map(rate));
   const names = (value) => s.weekdays.flatMap((w, i) => (rate(w) === value ? [`${WEEKDAYS[i]}s`] : []));
   const pct = (n) => `${Math.round(n * 100)}%`;
   ids.weekdayLine.textContent = !ready ? 'Finish your first week to see which days you’re best at.'
-    : best === worst ? `Every weekday is even, at ${pct(best)} done on the day.`
-    : names(worst).length === 1 ? `${names(worst)[0]} slip most often, at ${pct(worst)} done on the day.`
-    : names(best).length === 1 ? `${names(best)[0]} are your strongest, at ${pct(best)} done on the day.`
-    : 'How often you finish on the day itself.';
+    : best === worst ? `Every weekday is even, at ${pct(best)} finished.`
+    : names(worst).length === 1 ? `${names(worst)[0]} slip most often, at ${pct(worst)} finished.`
+    : names(best).length === 1 ? `${names(best)[0]} are your strongest, at ${pct(best)} finished.`
+    : 'How often you finish each day’s target.';
   ids.weekdays.hidden = !ready;
   ids.weekdays.replaceChildren(...[1, 2, 3, 4, 5, 6, 0].map((i) => {
     const w = s.weekdays[i];
-    const bar = el('i');
-    bar.style.width = pct(rate(w));
-    const li = el('li', {}, el('span', { textContent: WEEKDAYS[i].slice(0, 3) }), el('span', { className: 'track' }, bar), el('span', { textContent: pct(rate(w)) }));
-    li.dataset.tip = `${w.onTime} of ${w.days} ${WEEKDAYS[i]}s on the day`;
+    const part = (n, className) => {
+      const bar = el('i', { className });
+      bar.style.width = `${w.days ? (n / w.days) * 100 : 0}%`;
+      return bar;
+    };
+    const li = el('li', {}, el('span', { textContent: WEEKDAYS[i].slice(0, 3) }), el('span', { className: 'track' }, part(w.onTime, ''), ...(w.late ? [part(w.late, 'late')] : [])), el('span', { textContent: pct(rate(w)) }));
+    li.dataset.tip = `${w.onTime} on time, ${w.late} late, of ${w.days} ${WEEKDAYS[i]}${w.days === 1 ? '' : 's'}`;
     return li;
   }));
 
