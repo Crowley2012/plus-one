@@ -17,9 +17,9 @@ This is a one-time setup that fits in Firebase's free Spark plan.
 
 The config values, including `apiKey`, are public identifiers and are safe to commit. The security rules and authorized domains protect the data.
 
-## Mehs, badges and prestige
+## Late days, badges and prestige
 
-- A day finished after it's over counts as done, but it's marked **meh**.
+- A day finished after it's over counts as done, but it's marked **logged late**.
 - **Badges** are worked out from the logs. The streak badges only count days logged on the day. **Achievements** in the header lists them all, with locked ones grayed out.
 - Finishing all 365 days unlocks **prestige**: back to day 1 with a new color and a star on the leaderboard.
 
@@ -28,7 +28,7 @@ The config values, including `apiKey`, are public identifiers and are safe to co
 - **The climb** counts 40 cm per pushup, all time, against landmarks from a double-decker bus to the edge of space.
 - **How it's going** shows the last two weeks, how often each weekday is finished on time, and records.
 - The year can be shown as a climb or a calendar. That choice and floor mode's sound setting are remembered per browser.
-- **Share your progress** draws an image in the browser. Nothing is uploaded, and it carries no name or email.
+- **Share your progress** draws an image in the browser. It carries the name you choose and a link to the site. Nothing is uploaded unless you send it.
 
 ## Publish
 
@@ -48,4 +48,4 @@ To test sign-in without a real project, run `npx firebase-tools emulators:start 
 
 Each account has one private document, `users/{uid}`: `{ startDate: "2027-01-01", logs: { "2027-01-01": 1 }, late: { "2027-01-01": true }, years: ["2026-01-01"] }`. `late` lists days filled in after they were over, and `years` holds the start dates of finished years. Both are optional.
 
-Each account also has a `leaderboard/{uid}` summary (name, start date, total, days done, streak, prestige) that any signed-in user can read. Totals are self-reported. After changing `firestore.rules`, publish it again in the Firebase console **before** pushing the site, or saves that use new fields will be rejected.
+Each account also has a `leaderboard/{uid}` summary (name, start date, total, days done, streak, prestige, badges) that any signed-in user can read. Totals are self-reported. After changing `firestore.rules`, publish it again in the Firebase console **before** pushing the site, or saves that use new fields will be rejected.

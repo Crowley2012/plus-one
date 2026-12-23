@@ -84,19 +84,19 @@ const allYears = (profile, today) =>
   [...(profile.years ?? []), profile.startDate].map((startDate) => ({ startDate, ...summarize({ ...profile, startDate }, today) }));
 
 /**
- * Whether raising a day's count now makes it a meh: the day is over and it wasn't
+ * Whether raising a day's count now makes it late: the day is over and it wasn't
  * finished in time. Extras on a day that was already finished don't count against it.
  */
 export const isLate = (day, date, before, after, today) => date < today && before < day && after > before;
 
 const BADGES = [
-  // Runs only count days that were logged on the day, never mehs.
-  ['run', 3, 'Warmed up', 'Log 3 days in a row, each on the day'],
-  ['run', 7, 'Full week', 'Log 7 days in a row, each on the day'],
-  ['run', 30, 'Creature of habit', 'Log 30 days in a row, each on the day'],
-  ['run', 100, 'Triple digits', 'Log 100 days in a row, each on the day'],
-  ['run', 200, 'Unshakeable', 'Log 200 days in a row, each on the day'],
-  ['run', 365, 'Not one meh', 'Log 365 days in a row, each on the day'],
+  // Runs only count days that were logged on the day, never late ones.
+  ['run', 3, 'Warmed up', '3 days in a row, on time'],
+  ['run', 7, 'Full week', '7 days in a row, on time'],
+  ['run', 30, 'Creature of habit', '30 days in a row, on time'],
+  ['run', 100, 'Triple digits', '100 days in a row, on time'],
+  ['run', 200, 'Unshakeable', '200 days in a row, on time'],
+  ['run', 365, 'Never late', '365 days in a row, on time'],
   ['total', 1, 'Plus one', 'Do your first pushup'],
   ['total', 100, 'First hundred', 'Do 100 pushups'],
   ['total', 1000, 'Four figures', 'Do 1,000 pushups'],
@@ -124,7 +124,7 @@ export function badges(profile, today) {
       have.extra = Math.max(have.extra, counts[day] - day);
     }
   }
-  return BADGES.map(([kind, goal, name, how]) => ({ name, how, goal, have: Math.min(goal, have[kind]), earned: have[kind] >= goal }));
+  return BADGES.map(([kind, goal, name, how]) => ({ kind, name, how, goal, have: Math.min(goal, have[kind]), earned: have[kind] >= goal }));
 }
 
 /** The public leaderboard summary of a profile. */
@@ -133,7 +133,7 @@ export function boardEntry(profile, name, today) {
   const unfinishedToday = lastOpen === todayNumber && counts[lastOpen] < lastOpen;
   const streakThrough = dateOfDay(profile.startDate, unfinishedToday ? lastOpen - 1 : lastOpen);
   const total = allYears(profile, today).reduce((sum, y) => sum + y.total, 0);
-  const entry = { name, startDate: profile.startDate, total, daysDone, streak, streakThrough };
+  const entry = { name, startDate: profile.startDate, total, daysDone, streak, streakThrough, badges: badges(profile, today).filter((b) => b.earned).length };
   const prestige = profile.years?.length;
   return prestige ? { ...entry, prestige } : entry;
 }

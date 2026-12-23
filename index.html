@@ -17,8 +17,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
 <!-- The versions below are written by `npm run stamp`. -->
-<script type="importmap">{"imports":{"./js/calendar.js":"./js/calendar.js?v=0178a2a2","./js/climb.js":"./js/climb.js?v=0178a2a2","./js/cloud.js":"./js/cloud.js?v=0178a2a2","./js/config.js":"./js/config.js?v=0178a2a2","./js/fx.js":"./js/fx.js?v=0178a2a2","./js/guest.js":"./js/guest.js?v=0178a2a2","./js/insights.js":"./js/insights.js?v=0178a2a2","./js/logic.js":"./js/logic.js?v=0178a2a2","./js/main.js":"./js/main.js?v=0178a2a2","./js/ramp.js":"./js/ramp.js?v=0178a2a2","./js/share.js":"./js/share.js?v=0178a2a2"}}</script>
-<link rel="stylesheet" href="style.css?v=0178a2a2">
+<script type="importmap">{"imports":{"./js/board.js":"./js/board.js?v=9349b276","./js/calendar.js":"./js/calendar.js?v=9349b276","./js/climb.js":"./js/climb.js?v=9349b276","./js/cloud.js":"./js/cloud.js?v=9349b276","./js/config.js":"./js/config.js?v=9349b276","./js/fx.js":"./js/fx.js?v=9349b276","./js/guest.js":"./js/guest.js?v=9349b276","./js/insights.js":"./js/insights.js?v=9349b276","./js/logic.js":"./js/logic.js?v=9349b276","./js/main.js":"./js/main.js?v=9349b276","./js/medals.js":"./js/medals.js?v=9349b276","./js/ramp.js":"./js/ramp.js?v=9349b276","./js/share.js":"./js/share.js?v=9349b276"}}</script>
+<link rel="stylesheet" href="style.css?v=9349b276">
 </head>
 <body>
 <header class="bar">
@@ -93,7 +93,10 @@
       </div>
       <div class="row links">
         <button class="btn link" id="today-btn" type="button">Back to today</button>
-        <button class="btn link" id="share-btn" type="button">Share your progress</button>
+        <button class="btn share" id="share-btn" type="button">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7.5 7 12 2.5 16.5 7M5 12v8h14v-8"/></svg>
+          Share your progress
+        </button>
       </div>
     </div>
   </section>
@@ -181,25 +184,27 @@
 </dialog>
 
 <dialog class="sheet wide" id="badges" aria-labelledby="g-title">
-  <div class="row head"><h2 id="g-title">Achievements</h2><p class="note" id="g-count"></p></div>
-  <div class="scroll tall" id="g-scroll" tabindex="0" role="region" aria-labelledby="g-title">
-    <h3>Badges</h3>
-    <ul class="badges" id="g-list"></ul>
-    <h3>Prestige colors</h3>
-    <p class="note">Finish all 365 days to prestige. Each one gives the app a new color.</p>
-    <ul class="badges" id="g-colors"></ul>
+  <div class="tally">
+    <h2 id="g-title">Achievements</h2>
+    <p id="g-count"></p>
+    <progress id="g-progress" aria-hidden="true"></progress>
+    <p class="note" id="g-next"></p>
   </div>
+  <div class="scroll tall" id="g-scroll" tabindex="0" role="region" aria-labelledby="g-title"></div>
   <div class="row foot end"><button class="btn" id="g-close" type="button">Close</button></div>
 </dialog>
 
 <dialog class="sheet" id="share" aria-labelledby="h-title">
   <h2 id="h-title">Share your progress</h2>
   <img id="h-image" alt="Your progress card: today’s day number, your totals and the year so far">
-  <div class="row">
-    <button class="btn primary" id="h-share" type="button">Share</button>
+  <label class="field">Name on the card <input type="text" id="h-name" maxlength="24" autocomplete="nickname"></label>
+  <div class="share-actions">
+    <button class="btn primary" id="h-share" type="button">Send the card</button>
+    <a class="btn" id="h-text">Text a link</a>
+    <button class="btn" id="h-copy" type="button">Copy link</button>
     <a class="btn" id="h-save" download="plus-one.png">Save image</a>
-    <button class="btn" id="h-close" type="button">Close</button>
   </div>
+  <div class="row foot end"><button class="btn" id="h-close" type="button">Close</button></div>
 </dialog>
 
 <dialog class="sheet" id="prestige" aria-labelledby="r-title">
@@ -216,14 +221,18 @@
 <dialog class="sheet wide" id="board" aria-labelledby="b-title">
   <div class="row head">
     <h2 id="b-title">Leaderboard</h2>
-    <label class="sortby">Rank by <select id="b-sort"><option value="total">Pushups</option><option value="streak">Streak</option></select></label>
+    <fieldset class="tabs" id="b-sort">
+      <legend class="sr">Rank by</legend>
+      <label><input type="radio" name="rank" value="total" checked><span>Pushups</span></label>
+      <label><input type="radio" name="rank" value="streak"><span>Streak</span></label>
+      <label><input type="radio" name="rank" value="badges"><span>Badges</span></label>
+    </fieldset>
+    <button class="step" id="b-close" type="button" aria-label="Close">×</button>
   </div>
   <p id="b-message" role="status"></p>
-  <div class="scroll" id="b-scroll">
-    <table>
-      <thead><tr><th scope="col"><span class="sr">Rank</span></th><th scope="col">Name</th><th scope="col">Pushups</th><th scope="col">Streak</th><th scope="col">Days done</th></tr></thead>
-      <tbody id="b-rows"></tbody>
-    </table>
+  <div class="scroll" id="b-scroll" tabindex="0" role="region" aria-labelledby="b-title">
+    <div class="podium" id="b-podium" aria-hidden="true"></div>
+    <ol class="ranks" id="b-rows"></ol>
   </div>
   <form class="join" id="b-form">
     <label class="note" for="b-name">Your name on the leaderboard</label>
@@ -232,13 +241,10 @@
       <button class="btn primary" id="b-join" type="submit">Save name</button>
     </div>
   </form>
-  <div class="row foot end">
-    <button class="btn" id="b-close" type="button">Close</button>
-  </div>
 </dialog>
 
 <div class="toast" id="toast" role="status" hidden></div>
 <noscript><p style="padding:2rem">Plus One needs JavaScript to run.</p></noscript>
-<script type="module" src="js/main.js?v=0178a2a2"></script>
+<script type="module" src="js/main.js?v=9349b276"></script>
 </body>
 </html>

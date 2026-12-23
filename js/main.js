@@ -6,6 +6,8 @@ import { Calendar } from './calendar.js';
 import { renderClimb, height } from './climb.js';
 import { renderInsights } from './insights.js';
 import { shareCard } from './share.js';
+import { renderMedals } from './medals.js';
+import { renderRanks } from './board.js';
 import { burst, floatUp, repSound } from './fx.js';
 
 const $ = (id) => document.getElementById(id);
@@ -134,7 +136,7 @@ function replay(el) {
 function describe(day) {
   if (!profile) return `Day ${day}: ${plural(day, 'pushup')}`;
   const head = `Day ${day}, ${shortDate(L.dateOfDay(profile.startDate, day))}`;
-  return day <= view.lastOpen ? `${head}: ${num(view.counts[day])} of ${day}${view.meh[day] ? ', meh' : ''}` : `${head}: ${plural(day, 'pushup')}`;
+  return day <= view.lastOpen ? `${head}: ${num(view.counts[day])} of ${day}${view.meh[day] ? ', logged late' : ''}` : `${head}: ${plural(day, 'pushup')}`;
 }
 
 function monthTicks(startDate) {
@@ -188,7 +190,7 @@ function render() {
   if (onboarding) renderOnboarding();
   if (landing) {
     $('pitch-line').textContent =
-      `Day ${selected} is ${plural(selected, 'pushup')}. By then you’ve done ${num(L.triangle(selected))}${selected < L.DAYS ? `, on the way to ${num(L.YEAR_TOTAL)}` : ' in one year'}. Drag the chart to see any day.`;
+      `On day ${selected} you do ${plural(selected, 'pushup')}. ${selected === 1 ? 'The whole year adds' : `Days 1 to ${selected} add`} up to ${num(selected === 1 ? L.YEAR_TOTAL : L.triangle(selected))}${selected > 1 && selected < L.DAYS ? `, and the whole year to ${num(L.YEAR_TOTAL)}` : ''}. Drag the chart to see any day.`;
   }
 
   const startDate = profile?.startDate ?? `${today.slice(0, 4)}-01-01`;
@@ -229,11 +231,11 @@ function renderTracker() {
   else if (left < 0) status = `Done, plus ${num(-left)} extra.`;
   else status = selected === L.DAYS ? 'Done. That’s the whole climb.' : isToday ? `Done. Tomorrow is ${selected + 1}.` : 'Done.';
   const meh = view.meh[selected];
-  $('status').textContent = meh ? `Meh. ${status}` : status;
-  const note = meh ? 'You logged this one after the day was over.'
+  $('status').textContent = meh ? `${status} Logged late.` : status;
+  const note = meh ? 'You finished this one after the day was over.'
     : !open || left <= 0 ? ''
-    : isToday ? 'Log it by midnight or it’s a meh.'
-    : 'This day is over, so finishing it now earns a meh.';
+    : isToday ? 'Finish by midnight to log it on time.'
+    : 'This day is over, so it will count as logged late.';
   $('day-note').textContent = note;
   show('day-note', note);
   const prestige = profile.years.length;
@@ -254,7 +256,7 @@ function renderTracker() {
   $('s-streak').textContent = num(streak);
   $('s-streak-unit').textContent = streak === 1 ? 'day' : 'days';
   $('s-days').textContent = num(daysDone);
-  $('s-days-of').textContent = `of ${num(lastOpen)} so far${mehDays ? `, ${num(mehDays)} meh` : ''}`;
+  $('s-days-of').textContent = `of ${num(lastOpen)} so far${mehDays ? `, ${num(mehDays)} late` : ''}`;
   $('s-owed').textContent = num(owed);
   show('s-owed-none', !firstMissed);
   show('missed-btn', firstMissed);
@@ -508,29 +510,7 @@ $('p-delete').onclick = () => {
 /* ---------- badges and prestige ---------- */
 
 $('badges-btn').onclick = () => {
-  const make = (tag, textContent) => Object.assign(document.createElement(tag), { textContent });
-  const card = ({ name, how, have, goal, earned }) => {
-    const li = document.createElement('li');
-    li.classList.toggle('earned', earned);
-    li.append(make('strong', name), make('p', how));
-    if (earned) li.append(make('small', 'Earned'));
-    else {
-      const bar = Object.assign(document.createElement('progress'), { max: goal, value: have });
-      bar.setAttribute('aria-hidden', 'true'); // the text below says the same
-      li.append(bar, make('small', `${num(have)} of ${num(goal)}`));
-    }
-    return li;
-  };
-  const all = L.badges(profile, today);
-  const prestige = profile.years.length;
-  $('g-count').textContent = `${all.filter((b) => b.earned).length} of ${all.length} badges earned`;
-  $('g-list').replaceChildren(...all.map(card));
-  $('g-colors').replaceChildren(...['Mint', 'Sky', 'Pink', 'Lime'].map((name, i) => {
-    const goal = i + 1;
-    const li = card({ name, how: goal === 1 ? 'Prestige once' : `Prestige ${goal} times`, goal, have: Math.min(goal, prestige), earned: prestige >= goal });
-    li.dataset.prestige = goal; // style.css gives the card that prestige's color
-    return li;
-  }));
+  renderMedals({ count: $('g-count'), progress: $('g-progress'), next: $('g-next'), scroll: $('g-scroll') }, L.badges(profile, today), profile.years.length);
   $('badges').showModal();
   $('g-scroll').scrollTop = 0;
 };
@@ -569,30 +549,64 @@ function prestigeTo(start) {
 
 /* ---------- share card ---------- */
 
+const LINK = 'https://crowley2012.github.io/plus-one/';
 let cardUrl = '';
 let cardFile = null;
+let cardTurn = 0;
+
+function shareMessage() {
+  const day = homeDay();
+  const where = view.yearDone ? 'I finished all 365 days of Plus One' : `I’m on day ${day} of Plus One`;
+  return `${where}: ${plural(view.total, 'pushup')} so far, adding one more every day. Join me: ${LINK}`;
+}
+async function drawCard() {
+  const turn = ++cardTurn; // typing a name redraws the card, and only the newest drawing counts
+  const blob = await shareCard({
+    name: $('h-name').value.trim(), day: homeDay(), view, prestige: profile.years.length,
+    climbed: height(L.climb(L.lifetimeTotal(profile.logs)).metres),
+    badges: L.badges(profile, today).filter((b) => b.earned).length,
+    link: LINK.replace(/^https:\/\/|\/$/g, ''),
+  });
+  if (turn !== cardTurn) return;
+  URL.revokeObjectURL(cardUrl);
+  cardUrl = URL.createObjectURL(blob);
+  cardFile = new File([blob], 'plus-one.png', { type: 'image/png' });
+  $('h-image').src = $('h-save').href = cardUrl;
+}
+const cardFailed = (err) => { console.error(err); toast('Couldn’t make the image. Try again.'); };
 $('share-btn').onclick = async () => {
-  try {
-    const blob = await shareCard({
-      day: homeDay(), view, prestige: profile.years.length,
-      climbed: height(L.climb(L.lifetimeTotal(profile.logs)).metres),
-    });
-    URL.revokeObjectURL(cardUrl);
-    cardUrl = URL.createObjectURL(blob);
-    cardFile = new File([blob], 'plus-one.png', { type: 'image/png' });
-    $('h-image').src = $('h-save').href = cardUrl;
-    show('h-share', navigator.canShare?.({ files: [cardFile] }));
-    $('share').showModal();
-  } catch (err) {
-    console.error(err);
-    toast('Couldn’t make the image. Try again.');
-  }
+  let saved = null;
+  try { saved = localStorage.getItem('plusone.name'); } catch { /* not remembered */ }
+  $('h-name').value = user ? myEntry?.name ?? defaultName() : saved ?? '';
+  try { await drawCard(); } catch (err) { return cardFailed(err); }
+  const canSend = Boolean(navigator.canShare?.({ files: [cardFile] }));
+  show('h-share', canSend);
+  $('h-copy').classList.toggle('primary', !canSend);
+  // Opens the messages app with the text and link filled in. Computers rarely have one.
+  show('h-text', matchMedia('(pointer: coarse)').matches);
+  $('h-text').href = `sms:?&body=${encodeURIComponent(shareMessage())}`;
+  $('share').showModal();
 };
-$('h-share').onclick = () => navigator.share({ files: [cardFile] }).catch((err) => {
+$('h-name').oninput = () => {
+  if (!user) try { localStorage.setItem('plusone.name', $('h-name').value.trim()); } catch { /* not remembered */ }
+  drawCard().catch(cardFailed);
+};
+// The link goes in the text: messaging apps often drop a separate url when there's a picture.
+$('h-share').onclick = () => navigator.share({ files: [cardFile], text: shareMessage() }).catch((err) => {
   if (err.name === 'AbortError') return; // they closed the share menu
   $('share').close();
-  toast('Sharing didn’t work. Save the image instead.');
+  toast('Sharing didn’t work. Save the image or copy the link instead.');
 });
+$('h-copy').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(shareMessage());
+    $('h-copy').textContent = 'Copied';
+    setTimeout(() => { $('h-copy').textContent = 'Copy link'; }, 2000);
+  } catch {
+    $('share').close();
+    toast(`Couldn’t copy. The link is ${LINK}`);
+  }
+};
 $('h-close').onclick = () => $('share').close();
 
 /* ---------- leaderboard ---------- */
@@ -614,9 +628,28 @@ const defaultName = () => (user.displayName ?? '').trim().split(/\s+/)[0].slice(
 // device's update, so two open devices can't keep overwriting each other.
 function publishEntry() {
   if (myEntry === undefined || !profile) return;
-  const entry = L.boardEntry(profile, myEntry?.name ?? defaultName(), today);
+  const entry = entryFor(myEntry?.name ?? defaultName());
   if (myEntry && Object.keys(entry).every((k) => entry[k] === myEntry[k])) return;
-  board.publish(entry).catch(console.error);
+  publish(entry).catch(console.error);
+}
+
+let badgesAllowed = true;
+function entryFor(name) {
+  const entry = L.boardEntry(profile, name, today);
+  if (!badgesAllowed) delete entry.badges;
+  return entry;
+}
+/** Save an entry. Database rules from before badges were counted refuse that field, so drop it and retry. */
+async function publish(entry) {
+  const target = board;
+  try {
+    await target.publish(entry);
+  } catch (err) {
+    if (err.code !== 'permission-denied' || !('badges' in entry)) throw err;
+    const { badges, ...rest } = entry;
+    await target.publish(rest);
+    badgesAllowed = false;
+  }
 }
 
 let boardRows = [];
@@ -635,36 +668,13 @@ async function loadBoard() {
 }
 
 function renderBoard() {
-  const by = $('b-sort').value;
-  const rows = boardRows
-    .map((r) => ({ ...r, streak: L.liveStreak(r, today) }))
-    .sort((a, b) => b[by] - a[by] || b.total - a.total);
-  show('b-message', !rows.length);
+  show('b-message', !boardRows.length);
   $('b-message').textContent = 'Nobody is on the board yet.';
-  show('b-scroll', rows.length);
-  $('b-rows').replaceChildren(...rows.map((r) => {
-    const tr = document.createElement('tr');
-    tr.classList.toggle('me', r.uid === user.uid);
-    const day = L.dayNumber(r.startDate, today);
-    const cell = (text, sub) => {
-      const td = tr.insertCell();
-      td.textContent = text;
-      if (sub) td.append(Object.assign(document.createElement('small'), { textContent: sub }));
-    };
-    cell(1 + rows.findIndex((o) => o[by] === r[by]));
-    cell(r.uid === user.uid ? `${r.name} (you)` : r.name,
-      day < 1 ? `Starts ${shortDate(r.startDate)}` : day > L.DAYS ? 'Year finished' : `On day ${day}`);
-    if (r.prestige) {
-      const star = Object.assign(document.createElement('span'), { className: 'star', textContent: ` ★${num(r.prestige)}`, title: `Prestige ${r.prestige}` });
-      star.setAttribute('aria-label', `, prestige ${r.prestige}`);
-      star.setAttribute('role', 'img');
-      tr.cells[1].firstChild.after(star);
-    }
-    cell(num(r.total));
-    cell(num(r.streak));
-    cell(num(r.daysDone));
-    return tr;
-  }));
+  show('b-scroll', boardRows.length);
+  const by = document.querySelector('#b-sort input:checked').value;
+  // Your own badge count is known here even if the database rules don't accept it yet.
+  const rows = boardRows.map((r) => (r.uid === user.uid ? { ...r, badges: L.badges(profile, today).filter((b) => b.earned).length } : r));
+  renderRanks({ podium: $('b-podium'), list: $('b-rows') }, rows, { by, uid: user.uid, today, shortDate });
 }
 
 $('board-btn').onclick = () => {
@@ -677,14 +687,14 @@ $('board-btn').onclick = () => {
   flush();
   loadBoard();
 };
-$('b-sort').onchange = renderBoard;
+$('b-sort').onchange = () => { if (boardRows.length) renderBoard(); };
 $('b-close').onclick = () => $('board').close();
 $('b-form').onsubmit = async (e) => {
   e.preventDefault();
   const name = $('b-name').value.trim();
   if (!name) return toast('Enter a name for the leaderboard.');
   try {
-    await board.publish(L.boardEntry(profile, name, today));
+    await publish(entryFor(name));
     await loadBoard();
   } catch (err) { $('board').close(); saveFailed(err); }
 };

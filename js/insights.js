@@ -61,6 +61,6 @@ export function renderInsights(ids, { profile, view, today, describe, shortDate,
     record('Biggest day', num(s.best?.count ?? 0), s.best ? shortDate(s.best.date) : 'nothing logged yet'),
     record('Longest streak', num(s.longest), s.longest === 1 ? 'day' : 'days'),
     record('Average day', num(s.average), 'pushups'),
-    record('Left this year', num(s.left), s.left && s.daysLeft ? `${num(Math.ceil(s.left / s.daysLeft))} a day from here` : s.left ? 'still owed' : `all ${DAYS} days done`),
+    record('Left this year', num(s.left), s.left && s.daysLeft ? `averages ${num(Math.ceil(s.left / s.daysLeft))} a day` : s.left ? 'still owed' : `all ${DAYS} days done`),
   );
 }

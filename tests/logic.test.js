@@ -48,7 +48,7 @@ test('input cleaning', () => {
 test('leaderboard entries and lapsed streaks', () => {
   const p = { startDate: '2027-01-01', logs: { '2027-01-01': 1, '2027-01-02': 2 } };
   const e = L.boardEntry(p, 'Sam', '2027-01-03');
-  assert.deepEqual(e, { name: 'Sam', startDate: '2027-01-01', total: 3, daysDone: 2, streak: 2, streakThrough: '2027-01-02' });
+  assert.deepEqual(e, { name: 'Sam', startDate: '2027-01-01', total: 3, daysDone: 2, streak: 2, streakThrough: '2027-01-02', badges: 1 });
   assert.equal(L.boardEntry(p, 'Sam', '2027-01-02').streakThrough, '2027-01-02');
   assert.equal(L.liveStreak(e, '2027-01-04'), 2);
   assert.equal(L.liveStreak(e, '2027-01-05'), 0);
@@ -56,7 +56,7 @@ test('leaderboard entries and lapsed streaks', () => {
   assert.equal(L.liveStreak(full, '2028-06-01'), 365);
 });
 
-test('late days are meh, and only when they were not finished in time', () => {
+test('days are late only when they were not finished in time', () => {
   assert.equal(L.isLate(3, '2027-01-03', 0, 3, '2027-01-04'), true);
   assert.equal(L.isLate(3, '2027-01-03', 0, 3, '2027-01-03'), false);
   assert.equal(L.isLate(3, '2027-01-03', 3, 9, '2027-01-04'), false); // extras
@@ -69,7 +69,7 @@ test('late days are meh, and only when they were not finished in time', () => {
 
 const badge = (p, today, name) => L.badges(p, today).find((b) => b.name === name);
 
-test('streak badges skip mehs', () => {
+test('streak badges skip late days', () => {
   const p = { startDate: '2027-01-01', logs: L.caughtUpLogs('2027-01-01', '2027-01-08') };
   assert.equal(badge(p, '2027-01-08', 'Full week').earned, true);
   const withMeh = { ...p, late: { '2027-01-04': true } };
@@ -83,10 +83,10 @@ test('prestige keeps totals, badges and an unbroken streak', () => {
   assert.equal(L.nextStart('2027-01-01'), '2028-01-01');
   const p = { ...year1, startDate: '2028-01-01', years: ['2027-01-01'], logs: { ...year1.logs, '2028-01-01': 1 } };
   assert.deepEqual(L.boardEntry(p, 'Sam', '2028-01-02'), {
-    name: 'Sam', startDate: '2028-01-01', total: 66796, daysDone: 1, streak: 366, streakThrough: '2028-01-01', prestige: 1,
+    name: 'Sam', startDate: '2028-01-01', total: 66796, daysDone: 1, streak: 366, streakThrough: '2028-01-01', badges: 13, prestige: 1,
   });
   assert.equal(L.summarize(p, '2028-01-02').yearDone, false);
-  for (const name of ['Not one meh', 'The whole climb', 'Once more']) assert.equal(badge(p, '2028-01-02', name).earned, true);
+  for (const name of ['Never late', 'The whole climb', 'Once more']) assert.equal(badge(p, '2028-01-02', name).earned, true);
   const gap = { ...p, startDate: '2028-01-02', logs: { ...year1.logs, '2028-01-02': 1 } };
   assert.equal(L.summarize(gap, '2028-01-02').streak, 1);
 });
