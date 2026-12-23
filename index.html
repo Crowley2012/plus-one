@@ -10,7 +10,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
-<link rel="stylesheet" href="style.css">
+<!-- Bump ?v= here and on main.js when they change, so a cached copy never runs against a newer page. -->
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <header class="bar">
@@ -19,6 +20,10 @@
     <button class="btn quiet" id="sync-btn" type="button" hidden>Sign in to sync</button>
     <button class="btn quiet" id="exit-btn" type="button" hidden>Sign out</button>
     <button class="btn quiet" id="board-btn" type="button" hidden>Leaderboard</button>
+    <button class="btn quiet achieve" id="badges-btn" type="button" aria-label="Achievements" hidden>
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v6a5 5 0 0 1-10 0zM7 6H3.5c0 3.5 1.5 5 4 5M17 6h3.5c0 3.5-1.5 5-4 5M12 15v5M8 20h8"/></svg>
+      <span>Achievements</span>
+    </button>
     <button class="avatar" id="profile-btn" type="button" aria-label="Your profile" hidden></button>
   </div>
 </header>
@@ -88,7 +93,6 @@
       <div><dt>Streak</dt><dd id="s-streak"></dd><dd class="sub" id="s-streak-unit"></dd></div>
       <div><dt>Days done</dt><dd id="s-days"></dd><dd class="sub" id="s-days-of"></dd></div>
       <div><dt>Owed</dt><dd id="s-owed"></dd><dd class="sub"><span id="s-owed-none">all caught up</span><button class="btn link" id="missed-btn" type="button">Go to first missed day</button></dd></div>
-      <div><dt>Badges</dt><dd id="s-badges"></dd><dd class="sub"><button class="btn link" id="badges-btn" type="button">See all badges</button></dd></div>
     </dl>
     <div class="ramp">
       <canvas id="ramp" tabindex="0" role="slider" aria-label="Day of the challenge" aria-valuemin="1" aria-valuemax="365"></canvas>
@@ -131,8 +135,14 @@
 </dialog>
 
 <dialog class="sheet wide" id="badges" aria-labelledby="g-title">
-  <h2 id="g-title">Badges</h2>
-  <ul class="badges scroll" id="g-list"></ul>
+  <div class="row head"><h2 id="g-title">Achievements</h2><p class="note" id="g-count"></p></div>
+  <div class="scroll tall" id="g-scroll" tabindex="0" role="region" aria-labelledby="g-title">
+    <h3>Badges</h3>
+    <ul class="badges" id="g-list"></ul>
+    <h3>Prestige colors</h3>
+    <p class="note">Finish all 365 days to prestige. Each one gives the app a new color.</p>
+    <ul class="badges" id="g-colors"></ul>
+  </div>
   <div class="row foot end"><button class="btn" id="g-close" type="button">Close</button></div>
 </dialog>
 
@@ -173,6 +183,6 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 <noscript><p style="padding:2rem">Plus One needs JavaScript to run.</p></noscript>
-<script type="module" src="js/main.js"></script>
+<script type="module" src="js/main.js?v=2"></script>
 </body>
 </html>

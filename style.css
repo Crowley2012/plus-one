@@ -183,13 +183,22 @@ tr.me td:first-child { color: var(--done); }
 .join { display: grid; grid-template-columns: minmax(0, 1fr); gap: .6rem; }
 .join input { flex: 1; min-width: 0; background: var(--ground); }
 
-.badges { list-style: none; padding: 0; max-height: 60dvh; display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .6rem; }
-.badges li { border: 2px solid var(--line); border-radius: 8px; padding: .7rem .9rem; color: var(--soft); }
-.badges li.earned { border-color: var(--done); background: var(--ground); }
-.badges strong { display: block; color: var(--ink); }
+.achieve { display: inline-flex; align-items: center; gap: .5rem; }
+.scroll.tall { max-height: 60dvh; }
+.scroll h3 { font-size: 1rem; margin-bottom: .6rem; }
+.scroll .badges + h3 { margin-top: 1.5rem; }
+.scroll .note { margin-bottom: .6rem; }
+.badges { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .6rem; }
+/* Locked until earned: gray, with a star that lights up. */
+.badges li { position: relative; border: 2px solid #4a4f78; border-radius: 8px; padding: .7rem .9rem .7rem 3.1rem; background: #242a5e; color: #a9adc6; }
+.badges li::before { content: '★'; position: absolute; left: .85rem; top: .55rem; font-size: 1.5rem; line-height: 1.2; color: #6b7097; }
+.badges li[data-prestige]::before { color: color-mix(in srgb, var(--done) 55%, #242a5e); }
+.badges li.earned { border-color: var(--done); background: var(--ground); color: var(--soft); }
+.badges li.earned::before { color: var(--done); }
+.badges strong { display: block; }
 .badges .earned strong { color: var(--done); }
 .badges p { font-size: .95rem; }
-.badges progress { width: 100%; height: .4rem; accent-color: var(--done); }
+.badges progress { width: 100%; height: .4rem; accent-color: #a9adc6; }
 .badges small { font-size: .85rem; font-variant-numeric: tabular-nums; }
 
 .floor { width: 100vw; height: 100dvh; max-width: none; max-height: none; background: var(--done); color: #10176f; }
@@ -219,6 +228,7 @@ tr.me td:first-child { color: var(--done); }
   .sheet td:first-child { width: 1.5rem; }
   .bar .btn { padding-inline: .7rem; }
   .bar-end { gap: .5rem; }
+  .achieve span { display: none; }
   .stats { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 1rem; }
 }
 @media (prefers-reduced-motion: reduce) {

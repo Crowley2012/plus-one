@@ -20,7 +20,7 @@ The config values, including `apiKey`, are public identifiers and are safe to co
 ## Mehs, badges and prestige
 
 - A day finished after it's over counts as done, but it's marked **meh**.
-- **Badges** are worked out from the logs. The streak badges only count days logged on the day.
+- **Badges** are worked out from the logs. The streak badges only count days logged on the day. **Achievements** in the header lists them all, with locked ones grayed out.
 - Finishing all 365 days unlocks **prestige**: back to day 1 with a new color and a star on the leaderboard.
 
 ## Publish

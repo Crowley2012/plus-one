@@ -146,6 +146,7 @@ function render() {
   show('key', tracking);
   show('profile-btn', tracking);
   show('board-btn', tracking && board);
+  show('badges-btn', tracking);
   show('exit-btn', user && !tracking);
   show('sync-btn', store && !user && cloud);
   const prestige = profile?.years.length ?? 0;
@@ -226,8 +227,6 @@ function renderTracker() {
   $('s-days').textContent = num(daysDone);
   $('s-days-of').textContent = `of ${num(lastOpen)} so far${mehDays ? `, ${num(mehDays)} meh` : ''}`;
   $('s-owed').textContent = num(owed);
-  const all = L.badges(profile, today);
-  $('s-badges').textContent = `${all.filter((b) => b.earned).length}/${all.length}`;
   show('s-owed-none', !firstMissed);
   show('missed-btn', firstMissed);
 
@@ -431,19 +430,30 @@ $('p-delete').onclick = () => {
 
 $('badges-btn').onclick = () => {
   const make = (tag, textContent) => Object.assign(document.createElement(tag), { textContent });
-  $('g-list').replaceChildren(...L.badges(profile, today).map(({ name, how, have, goal, earned }) => {
+  const card = ({ name, how, have, goal, earned }) => {
     const li = document.createElement('li');
     li.classList.toggle('earned', earned);
     li.append(make('strong', name), make('p', how));
-    if (earned) li.append(make('small', '★ Earned'));
+    if (earned) li.append(make('small', 'Earned'));
     else {
       const bar = Object.assign(document.createElement('progress'), { max: goal, value: have });
       bar.setAttribute('aria-hidden', 'true'); // the text below says the same
       li.append(bar, make('small', `${num(have)} of ${num(goal)}`));
     }
     return li;
+  };
+  const all = L.badges(profile, today);
+  const prestige = profile.years.length;
+  $('g-count').textContent = `${all.filter((b) => b.earned).length} of ${all.length} badges earned`;
+  $('g-list').replaceChildren(...all.map(card));
+  $('g-colors').replaceChildren(...['Mint', 'Sky', 'Pink', 'Lime'].map((name, i) => {
+    const goal = i + 1;
+    const li = card({ name, how: goal === 1 ? 'Prestige once' : `Prestige ${goal} times`, goal, have: Math.min(goal, prestige), earned: prestige >= goal });
+    li.dataset.prestige = goal; // style.css gives the card that prestige's color
+    return li;
   }));
   $('badges').showModal();
+  $('g-scroll').scrollTop = 0;
 };
 $('g-close').onclick = () => $('badges').close();
 
