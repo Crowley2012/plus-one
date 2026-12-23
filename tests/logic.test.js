@@ -118,3 +118,9 @@ test('longest streak runs across back-to-back years but not a gap', () => {
   assert.equal(L.insights({ startDate: '2028-01-01', years: ['2027-01-01'], logs }, '2028-01-02').longest, 367);
   assert.equal(L.insights({ startDate: '2028-01-02', years: ['2027-01-01'], logs }, '2028-01-02').longest, 365);
 });
+
+test('total so far is compared with what the days add up to', () => {
+  const { counts } = L.summarize({ startDate: '2027-01-01', logs: { '2027-01-01': 1, '2027-01-02': 5, '2027-01-03': 1 } }, '2027-01-03');
+  assert.deepEqual(L.soFar(counts, 2), { done: 6, required: 3, gap: -3 });
+  assert.deepEqual(L.soFar(counts, 4), { done: 7, required: 10, gap: 3 });
+});

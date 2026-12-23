@@ -25,6 +25,7 @@ The config values, including `apiKey`, are public identifiers and are safe to co
 
 ## The climb, insights and sharing
 
+- **Total pushups** and **Required by day N** sit above the controls and follow the selected day.
 - **The climb** counts 40 cm per pushup, all time, against landmarks from a double-decker bus to the edge of space.
 - **How it's going** shows the last two weeks, how often each weekday is finished (on time or late), and records.
 - The year can be shown as a climb or a calendar. That choice and floor mode's sound setting are remembered per browser.

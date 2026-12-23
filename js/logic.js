@@ -69,6 +69,12 @@ export function summarize({ startDate, logs, late = {}, years = [] }, today) {
   };
 }
 
+/** Pushups done from day 1 through `day`, against what those days add up to. */
+export function soFar(counts, day) {
+  const done = counts.slice(1, day + 1).reduce((sum, n) => sum + n, 0), required = triangle(day);
+  return { done, required, gap: required - done };
+}
+
 export const lifetimeTotal = (logs) => Object.values(logs).reduce((sum, n) => sum + cleanCount(n), 0);
 
 /** Logs with every day before `today` filled in at its target. */

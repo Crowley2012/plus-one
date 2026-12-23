@@ -17,8 +17,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
 <!-- The versions below are written by `npm run stamp`. -->
-<script type="importmap">{"imports":{"./js/board.js":"./js/board.js?v=8089f0e4","./js/calendar.js":"./js/calendar.js?v=8089f0e4","./js/climb.js":"./js/climb.js?v=8089f0e4","./js/cloud.js":"./js/cloud.js?v=8089f0e4","./js/config.js":"./js/config.js?v=8089f0e4","./js/fx.js":"./js/fx.js?v=8089f0e4","./js/guest.js":"./js/guest.js?v=8089f0e4","./js/insights.js":"./js/insights.js?v=8089f0e4","./js/logic.js":"./js/logic.js?v=8089f0e4","./js/main.js":"./js/main.js?v=8089f0e4","./js/medals.js":"./js/medals.js?v=8089f0e4","./js/ramp.js":"./js/ramp.js?v=8089f0e4","./js/share.js":"./js/share.js?v=8089f0e4"}}</script>
-<link rel="stylesheet" href="style.css?v=8089f0e4">
+<script type="importmap">{"imports":{"./js/board.js":"./js/board.js?v=a2881859","./js/calendar.js":"./js/calendar.js?v=a2881859","./js/climb.js":"./js/climb.js?v=a2881859","./js/cloud.js":"./js/cloud.js?v=a2881859","./js/config.js":"./js/config.js?v=a2881859","./js/fx.js":"./js/fx.js?v=a2881859","./js/guest.js":"./js/guest.js?v=a2881859","./js/insights.js":"./js/insights.js?v=a2881859","./js/logic.js":"./js/logic.js?v=a2881859","./js/main.js":"./js/main.js?v=a2881859","./js/medals.js":"./js/medals.js?v=a2881859","./js/ramp.js":"./js/ramp.js?v=a2881859","./js/share.js":"./js/share.js?v=a2881859"}}</script>
+<link rel="stylesheet" href="style.css?v=a2881859">
 </head>
 <body>
 <header class="bar">
@@ -75,6 +75,14 @@
         <div><h1 id="day-title"></h1><p id="day-date"></p><p class="prestige" id="prestige-tag" hidden></p></div>
         <button class="step" id="next-day" type="button" aria-label="Next day">›</button>
       </div>
+      <div class="sofar" id="sofar">
+        <dl>
+          <div><dt>Total pushups</dt><dd id="t-total"></dd></div>
+          <div><dt id="t-by"></dt><dd id="t-required"></dd></div>
+        </dl>
+        <div class="track" aria-hidden="true"><i id="t-bar"></i></div>
+        <p id="t-gap"></p>
+      </div>
       <div aria-live="polite">
         <p class="status" id="status"></p>
         <p id="day-note" hidden></p>
@@ -86,7 +94,7 @@
           <button class="btn" type="button" data-add="1" aria-label="Add 1">+1</button>
           <button class="btn" type="button" data-add="5" aria-label="Add 5">+5</button>
           <button class="btn" type="button" data-add="10" aria-label="Add 10">+10</button>
-          <label class="exact"><span>Total</span><input id="exact" type="number" inputmode="numeric" min="0" max="9999"></label>
+          <label class="exact"><span>Day total</span><input id="exact" type="number" inputmode="numeric" min="0" max="9999"></label>
         </div>
         <button class="btn primary" id="finish-btn" type="button"></button>
         <button class="btn" id="floor-btn" type="button">Floor mode</button>
@@ -244,6 +252,6 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 <noscript><p style="padding:2rem">Plus One needs JavaScript to run.</p></noscript>
-<script type="module" src="js/main.js?v=8089f0e4"></script>
+<script type="module" src="js/main.js?v=a2881859"></script>
 </body>
 </html>

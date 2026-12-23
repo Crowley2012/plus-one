@@ -223,6 +223,13 @@ function renderTracker() {
   $('prev-day').disabled = selected <= 1;
   $('next-day').disabled = selected >= L.DAYS;
 
+  const { done, required, gap } = L.soFar(counts, selected);
+  $('t-total').textContent = num(done);
+  $('t-by').textContent = `Required by day ${selected}`;
+  $('t-required').textContent = num(required);
+  $('t-bar').style.width = `${Math.min(1, done / required) * 100}%`;
+  $('t-gap').textContent = gap > 0 ? `${num(gap)} to go overall` : gap < 0 ? `${num(-gap)} more than required` : 'Right on target';
+
   let status;
   if (!open) {
     const wait = selected - todayNumber;
