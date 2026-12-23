@@ -5,14 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Plus One: one more pushup every day</title>
 <meta name="description" content="Do 1 pushup on day 1, 2 on day 2, and 365 on day 365. Plus One keeps the tally.">
+<meta property="og:title" content="Plus One: one more pushup every day">
+<meta property="og:description" content="Do 1 pushup on day 1, 2 on day 2, and 365 on day 365.">
+<meta property="og:image" content="https://crowley2012.github.io/plus-one/preview.png">
+<meta property="og:url" content="https://crowley2012.github.io/plus-one/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="apple-touch-icon" href="touch-icon.png">
 <meta name="theme-color" content="#1b26b8">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
 <!-- The versions below are written by `npm run stamp`. -->
-<script type="importmap">{"imports":{"./js/cloud.js":"./js/cloud.js?v=56e06ec5","./js/config.js":"./js/config.js?v=56e06ec5","./js/guest.js":"./js/guest.js?v=56e06ec5","./js/logic.js":"./js/logic.js?v=56e06ec5","./js/main.js":"./js/main.js?v=56e06ec5","./js/ramp.js":"./js/ramp.js?v=56e06ec5"}}</script>
-<link rel="stylesheet" href="style.css?v=56e06ec5">
+<script type="importmap">{"imports":{"./js/calendar.js":"./js/calendar.js?v=0178a2a2","./js/climb.js":"./js/climb.js?v=0178a2a2","./js/cloud.js":"./js/cloud.js?v=0178a2a2","./js/config.js":"./js/config.js?v=0178a2a2","./js/fx.js":"./js/fx.js?v=0178a2a2","./js/guest.js":"./js/guest.js?v=0178a2a2","./js/insights.js":"./js/insights.js?v=0178a2a2","./js/logic.js":"./js/logic.js?v=0178a2a2","./js/main.js":"./js/main.js?v=0178a2a2","./js/ramp.js":"./js/ramp.js?v=0178a2a2","./js/share.js":"./js/share.js?v=0178a2a2"}}</script>
+<link rel="stylesheet" href="style.css?v=0178a2a2">
 </head>
 <body>
 <header class="bar">
@@ -32,8 +38,9 @@
 <main>
   <p id="connecting" hidden>Connecting to your account…</p>
 
+  <div class="fold">
   <section class="stage" id="stage" hidden>
-    <div class="numeral-wrap"><div class="numeral" id="numeral" aria-hidden="true">1</div></div>
+    <div class="numeral-wrap" id="numeral-wrap"><div class="numeral" id="numeral" aria-hidden="true">1</div></div>
 
     <!-- Signed out -->
     <div class="panel" id="pitch" hidden>
@@ -84,7 +91,10 @@
         <button class="btn primary" id="finish-btn" type="button"></button>
         <button class="btn" id="floor-btn" type="button">Floor mode</button>
       </div>
-      <button class="btn link" id="today-btn" type="button">Back to today</button>
+      <div class="row links">
+        <button class="btn link" id="today-btn" type="button">Back to today</button>
+        <button class="btn link" id="share-btn" type="button">Share your progress</button>
+      </div>
     </div>
   </section>
 
@@ -95,16 +105,49 @@
       <div><dt>Days done</dt><dd id="s-days"></dd><dd class="sub" id="s-days-of"></dd></div>
       <div><dt>Owed</dt><dd id="s-owed"></dd><dd class="sub"><span id="s-owed-none">all caught up</span><button class="btn link" id="missed-btn" type="button">Go to first missed day</button></dd></div>
     </dl>
-    <div class="ramp">
+    <div class="ramp" id="ramp-view">
       <canvas id="ramp" tabindex="0" role="slider" aria-label="Day of the challenge" aria-valuemin="1" aria-valuemax="365"></canvas>
       <div class="tip" id="tip" hidden></div>
     </div>
-    <ul class="key" id="key" hidden>
+    <div class="calendar" id="calendar-view" hidden>
+      <div class="months" id="calendar" tabindex="0" role="slider" aria-label="Day of the challenge" aria-valuemin="1" aria-valuemax="365"></div>
+      <div class="tip" id="calendar-tip" hidden></div>
+    </div>
+    <div class="under" id="key" hidden>
+    <ul class="key">
       <li><i style="background:var(--done)"></i>Done</li>
       <li><i style="background:var(--meh)"></i>Logged late</li>
       <li><i style="background:var(--owed)"></i>Owed</li>
       <li><i style="background:var(--ahead)"></i>Still to come</li>
     </ul>
+    <button class="btn quiet" id="view-btn" type="button">Show as calendar</button>
+    </div>
+  </section>
+  </div>
+
+  <section class="more" id="climb" aria-labelledby="c-title" hidden>
+    <h2 id="c-title">The climb</h2>
+    <p id="c-line"></p>
+    <ol class="landmarks" id="c-list" tabindex="0" aria-label="Landmarks, lowest first"></ol>
+    <p class="note">Counting 40 cm for every pushup you’ve ever logged. Drawings aren’t to scale.</p>
+  </section>
+
+  <section class="more" id="insights" aria-labelledby="i-title" hidden>
+    <h2 id="i-title">How it’s going</h2>
+    <div class="insights">
+      <div>
+        <h3>Last two weeks</h3>
+        <p id="i-week"></p>
+        <div class="days" id="i-days"></div>
+        <p class="note">The line on each day marks its target.</p>
+      </div>
+      <div>
+        <h3>By weekday</h3>
+        <p id="i-weekday-line"></p>
+        <ul class="weekdays" id="i-weekdays"></ul>
+      </div>
+      <dl class="records" id="i-records"></dl>
+    </div>
   </section>
 </main>
 
@@ -115,7 +158,9 @@
     <span class="floor-sub" id="floor-sub"></span>
   </button>
   <div class="floor-bar">
-    <button class="btn" id="floor-undo" type="button">Undo one</button>
+    <button class="btn" id="floor-undo" type="button">Undo</button>
+    <span id="floor-pace"></span>
+    <button class="btn" id="floor-sound" type="button" aria-pressed="false">Sound</button>
     <button class="btn" id="floor-close" type="button">Done</button>
   </div>
 </dialog>
@@ -145,6 +190,16 @@
     <ul class="badges" id="g-colors"></ul>
   </div>
   <div class="row foot end"><button class="btn" id="g-close" type="button">Close</button></div>
+</dialog>
+
+<dialog class="sheet" id="share" aria-labelledby="h-title">
+  <h2 id="h-title">Share your progress</h2>
+  <img id="h-image" alt="Your progress card: today’s day number, your totals and the year so far">
+  <div class="row">
+    <button class="btn primary" id="h-share" type="button">Share</button>
+    <a class="btn" id="h-save" download="plus-one.png">Save image</a>
+    <button class="btn" id="h-close" type="button">Close</button>
+  </div>
 </dialog>
 
 <dialog class="sheet" id="prestige" aria-labelledby="r-title">
@@ -184,6 +239,6 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 <noscript><p style="padding:2rem">Plus One needs JavaScript to run.</p></noscript>
-<script type="module" src="js/main.js?v=56e06ec5"></script>
+<script type="module" src="js/main.js?v=0178a2a2"></script>
 </body>
 </html>

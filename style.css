@@ -16,6 +16,7 @@
 [data-prestige="2"] { --done: #7be0ff; }
 [data-prestige="3"] { --done: #ffa5ee; }
 [data-prestige="4"] { --done: #c6ff4a; }
+@property --fill { syntax: '<percentage>'; inherits: true; initial-value: 0%; }
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
 html { background: var(--ground); -webkit-text-size-adjust: 100%; }
@@ -67,12 +68,14 @@ h1 { font-size: clamp(1.6rem, 2.6vw, 2.3rem); }
 /* Stage: the giant numeral and whichever panel is active */
 main { flex: 1; display: flex; flex-direction: column; }
 #connecting { margin: auto; color: var(--soft); }
+.fold { flex: 1 0 auto; min-height: calc(100dvh - 4.5rem); display: flex; flex-direction: column; }
+.fold:not(:has(> .stage:not([hidden]))) { display: none; }
 .stage {
   display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(19rem, 1fr);
   gap: clamp(1.5rem, 4vw, 4rem); align-items: center;
   padding: 1rem var(--gutter) 2rem; flex: 1;
 }
-.numeral-wrap { container-type: inline-size; }
+.numeral-wrap { container-type: inline-size; position: relative; }
 /* --t runs 0 to 1 over the year: the figure bulks up from hairline to heavyweight. */
 .numeral {
   --t: 0; --fill: 0%;
@@ -84,7 +87,7 @@ main { flex: 1; display: flex; flex-direction: column; }
   color: transparent;
   background: linear-gradient(to top, var(--done) var(--fill), var(--ink) var(--fill));
   -webkit-background-clip: text; background-clip: text;
-  user-select: none;
+  user-select: none; transition: --fill .45s cubic-bezier(.2, .8, .3, 1);
 }
 .numeral.rep { animation: rep .28s ease-out; }
 @keyframes rep { 40% { transform: translateY(5%) scaleY(.9); } }
@@ -93,6 +96,16 @@ main { flex: 1; display: flex; flex-direction: column; }
 .panel p { color: var(--soft); }
 #pitch-line { min-height: 3em; font-variant-numeric: tabular-nums; }
 .btn.google { width: 100%; }
+
+.row.links { gap: 1.5rem; flex-wrap: wrap; }
+
+/* Celebrations */
+.fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 6; }
+.float-up {
+  position: absolute; top: 35%; pointer-events: none; font-size: 2.5rem; font-weight: 850; color: var(--done);
+  text-shadow: 0 0 .5rem var(--ground), 0 0 .2rem var(--ground); animation: float-up .9s ease-out forwards;
+}
+@keyframes float-up { from { opacity: 1; } to { opacity: 0; transform: translateY(-7rem); } }
 
 /* Onboarding */
 fieldset { border: 0; padding: 0; display: grid; gap: .6rem; width: 100%; }
@@ -140,7 +153,8 @@ input[type=date], input[type=number], input[type=text], select {
   position: absolute; transform: translateX(-50%); pointer-events: none; white-space: nowrap;
   background: var(--ink); color: #10176f; font-size: .9rem; font-weight: 600; padding: .3rem .6rem; border-radius: 6px;
 }
-.key { list-style: none; display: flex; flex-wrap: wrap; gap: .4rem 1.25rem; padding: .75rem var(--gutter) 0; font-size: .9rem; color: var(--soft); }
+.under { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.5rem; padding: .75rem var(--gutter) 0; }
+.key { list-style: none; display: flex; flex-wrap: wrap; gap: .4rem 1.25rem; padding: 0; font-size: .9rem; color: var(--soft); }
 .key li { display: flex; align-items: center; gap: .45rem; }
 .key i { width: .7rem; height: .7rem; border-radius: 2px; }
 .year { padding-bottom: max(1.5rem, env(safe-area-inset-bottom)); }
@@ -150,6 +164,64 @@ input[type=date], input[type=number], input[type=text], select {
   .stats { position: relative; z-index: 1; width: max-content; max-width: 62%; pointer-events: none; }
   .stats button { pointer-events: auto; }
 }
+
+/* Calendar view */
+.calendar { position: relative; margin: 1.5rem var(--gutter) 0; }
+.months { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 1.25rem 1.5rem; border-radius: 4px; }
+.months span { font-size: .9rem; color: var(--soft); }
+.months > div > div { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; margin-top: .35rem; }
+.months i { aspect-ratio: 1; border-radius: 3px; cursor: pointer; }
+.months i:hover { filter: brightness(1.2); }
+.months .today { box-shadow: 0 0 0 2px var(--soft); }
+.months .selected { box-shadow: 0 0 0 3px var(--ink); }
+.calendar .tip { z-index: 2; }
+
+/* Below the fold */
+.more { padding: 3rem var(--gutter) 1rem; }
+.more:last-child { padding-bottom: max(3rem, env(safe-area-inset-bottom)); }
+.more h2 { font-size: clamp(1.5rem, 2.4vw, 2rem); }
+.more h2 + p { font-size: 1.15rem; color: var(--soft); margin-top: .5rem; font-variant-numeric: tabular-nums; max-width: 42rem; }
+.landmarks {
+  list-style: none; padding: 0; margin: 1.5rem calc(-1 * var(--gutter)) 1rem; padding: 0 var(--gutter) .75rem;
+  display: flex; align-items: flex-end; gap: 1.25rem; overflow-x: auto; scrollbar-color: var(--line) transparent; scrollbar-width: thin;
+}
+/* Each landmark stands a little taller than the last, like the days do. */
+.landmarks li { flex: 1 0 6.2rem; display: grid; justify-items: start; font-size: .9rem; line-height: 1.25; color: var(--soft); }
+.landmarks svg { width: calc(2.6rem + .32rem * var(--i)); margin-bottom: .6rem; overflow: visible; }
+.landmarks strong { font-weight: 650; min-height: 2.5em; }
+.landmarks .up { stop-color: var(--done); }
+.landmarks .to-go { stop-color: var(--ahead); }
+.landmarks .next .to-go { stop-color: var(--line); }
+.landmarks .passed strong, .landmarks .next strong { color: var(--ink); }
+
+.insights { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(19rem, 100%), 1fr)); gap: 2.5rem clamp(2rem, 5vw, 4.5rem); margin-top: 1.5rem; }
+.insights > * { min-width: 0; }
+.insights h3 { font-size: 1.1rem; font-weight: 700; }
+.insights h3 + p { color: var(--soft); min-height: 3em; }
+.days { display: flex; gap: 2px; margin: .75rem 0 .5rem; }
+.days button { flex: 1; min-width: 0; max-width: 3rem; padding: 0 1px; border: 0; background: none; display: grid; gap: .3rem; position: relative; }
+.plot { position: relative; display: block; height: 8.5rem; background: linear-gradient(var(--line), var(--line)) bottom / 100% 1px no-repeat; }
+.plot i { position: absolute; inset: auto 0 0; background: var(--done); border-radius: 4px 4px 0 0; transition: height .35s ease-out; }
+.plot i.late { background: var(--meh); }
+.plot b { position: absolute; left: 0; right: 0; height: 2px; margin-bottom: -1px; background: var(--ink); }
+.days small { color: var(--soft); font-size: .85rem; }
+.days button:hover .plot { background-color: var(--deep); }
+.weekdays { list-style: none; padding: 0; margin-top: .75rem; display: grid; gap: .55rem; font-variant-numeric: tabular-nums; }
+.weekdays li { display: grid; grid-template-columns: 2.6rem 1fr 3rem; align-items: center; gap: .6rem; position: relative; font-size: .95rem; }
+.weekdays li > :last-child { text-align: right; }
+.track { height: .8rem; background: var(--ahead); border-radius: 0 4px 4px 0; overflow: hidden; }
+.track i { display: block; height: 100%; background: var(--done); border-radius: 0 4px 4px 0; }
+[data-tip]:is(:hover, :focus-visible)::after {
+  content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + .3rem); transform: translateX(-50%); z-index: 3; pointer-events: none; white-space: nowrap;
+  background: var(--ink); color: #10176f; font-size: .9rem; font-weight: 600; padding: .3rem .6rem; border-radius: 6px;
+}
+/* Tips near the ends open inward so they stay on screen. */
+.days button:nth-child(-n + 5)::after { left: 0 !important; transform: none !important; }
+.days button:nth-child(n + 10)::after { left: auto !important; right: 0; transform: none !important; }
+.records { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; align-content: start; }
+.records dt, .records .sub { color: var(--soft); font-size: .95rem; }
+.records dd { font-size: 1.9rem; font-weight: 750; line-height: 1.15; }
+.records dd.sub { font-size: .95rem; font-weight: 400; }
 
 /* Dialogs */
 dialog { border: 0; padding: 0; color: var(--ink); }
@@ -201,7 +273,9 @@ tr.me td:first-child { color: var(--done); }
 .badges progress { width: 100%; height: .4rem; accent-color: #a9adc6; }
 .badges small { font-size: .85rem; font-variant-numeric: tabular-nums; }
 
-.floor { width: 100vw; height: 100dvh; max-width: none; max-height: none; background: var(--done); color: #10176f; }
+.floor { width: 100vw; height: 100dvh; max-width: none; max-height: none; color: #10176f;
+  --pale: color-mix(in srgb, var(--done) 40%, #fff); --fill: 0%;
+  background: linear-gradient(to top, var(--done) var(--fill), var(--pale) var(--fill)); transition: --fill .4s cubic-bezier(.2, .8, .3, 1); }
 .floor[open] { display: flex; flex-direction: column; }
 .floor-tap {
   flex: 1; min-height: 0; border: 0; background: none; display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -211,8 +285,12 @@ tr.me td:first-child { color: var(--done); }
 .floor-num { font-size: min(40vw, 55vh); font-weight: 900; font-stretch: 112%; line-height: .85; }
 .floor-num.rep { animation: rep .22s ease-out; }
 .floor-hint, .floor-sub { font-size: 1.25rem; font-weight: 600; padding: 0 1rem; }
-.floor-bar { display: flex; justify-content: space-between; padding: 1rem var(--gutter) max(1rem, env(safe-area-inset-bottom)); }
-.floor .btn { border-color: #10176f; }
+#floor-pace { font-weight: 650; font-variant-numeric: tabular-nums; text-align: center; margin: auto; }
+.floor-bar { gap: .6rem; display: flex; justify-content: space-between; padding: 1rem var(--gutter) max(1rem, env(safe-area-inset-bottom)); }
+.floor .btn { border-color: #10176f; white-space: nowrap; }
+
+#h-image { display: block; width: auto; max-width: 100%; max-height: 60dvh; aspect-ratio: 4 / 5; margin-inline: auto; border-radius: 8px; border: 2px solid var(--line); }
+a.btn { color: inherit; text-decoration: none; display: inline-flex; align-items: center; }
 
 .toast {
   position: fixed; left: 50%; bottom: 1.5rem; transform: translateX(-50%); z-index: 5; width: max-content; max-width: calc(100vw - 2rem);
@@ -230,7 +308,12 @@ tr.me td:first-child { color: var(--done); }
   .bar-end { gap: .5rem; }
   .achieve span { display: none; }
   .stats { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 1rem; }
+  .months { grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+  .months > div > div { gap: 2px; }
+  .floor-bar .btn { padding-inline: .7rem; }
+  .landmarks { gap: .75rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .numeral.rep, .floor-num.rep { animation: none; }
+  .numeral, .floor, .plot i { transition: none; }
 }

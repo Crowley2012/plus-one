@@ -23,6 +23,13 @@ The config values, including `apiKey`, are public identifiers and are safe to co
 - **Badges** are worked out from the logs. The streak badges only count days logged on the day. **Achievements** in the header lists them all, with locked ones grayed out.
 - Finishing all 365 days unlocks **prestige**: back to day 1 with a new color and a star on the leaderboard.
 
+## The climb, insights and sharing
+
+- **The climb** counts 40 cm per pushup, all time, against landmarks from a double-decker bus to the edge of space.
+- **How it's going** shows the last two weeks, how often each weekday is finished on time, and records.
+- The year can be shown as a climb or a calendar. That choice and floor mode's sound setting are remembered per browser.
+- **Share your progress** draws an image in the browser. Nothing is uploaded, and it carries no name or email.
+
 ## Publish
 
 Push to `main`, then in the GitHub repo open **Settings > Pages** and choose **Deploy from a branch**, `main`, `/ (root)`. The site will be at <https://crowley2012.github.io/plus-one/>.

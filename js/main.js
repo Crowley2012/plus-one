@@ -2,6 +2,11 @@ import { firebaseConfig } from './config.js';
 import * as L from './logic.js';
 import { guestStore, readGuest, clearGuest } from './guest.js';
 import { Ramp } from './ramp.js';
+import { Calendar } from './calendar.js';
+import { renderClimb, height } from './climb.js';
+import { renderInsights } from './insights.js';
+import { shareCard } from './share.js';
+import { burst, floatUp, repSound } from './fx.js';
 
 const $ = (id) => document.getElementById(id);
 const show = (id, on) => { $(id).hidden = !on; };
@@ -25,7 +30,7 @@ let pending = {};      // counts not yet handed to the store
 let pendingLate = {};  // dates in `pending` that were filled in after the day was over
 const onTime = new Set(); // days finished in time, then lowered: restoring one isn't late
 let floorDate = null;  // the date floor mode was opened, so a set that crosses midnight still counts
-let freshBadges = [];  // names earned but not announced yet
+let fresh = [];        // badges and landmarks reached but not announced yet
 let flushTimer = 0;
 let board = null;      // leaderboard access, signed-in users only
 let myEntry;           // own leaderboard entry; undefined = not loaded, null = none yet
@@ -45,8 +50,8 @@ function openStore(next) {
   view = null;
   selected = DEMO_DAY;
   onTime.clear();
-  freshBadges = [];
-  for (const id of ['floor', 'profile', 'board', 'badges', 'prestige']) if ($(id).open) $(id).close();
+  fresh = [];
+  for (const id of ['floor', 'profile', 'board', 'badges', 'prestige', 'share']) if ($(id).open) $(id).close();
   if (!store) return render();
   render();
   unsubscribe = store.subscribe((data) => {
@@ -73,26 +78,37 @@ function setCount(day, value) {
   const date = L.dateOfDay(profile.startDate, day);
   const before = L.cleanCount(profile.logs[date] ?? 0);
   if (n === before) return;
-  const had = earnedNames();
+  const had = reached();
   if (date < today && before >= day && n < day && !profile.late[date]) onTime.add(date);
   if (!onTime.has(date) && L.isLate(day, date, before, n, floorDate ?? today)) profile.late[date] = pendingLate[date] = true;
   profile.logs[date] = n;
   pending[date] = n;
   clearTimeout(flushTimer);
   flushTimer = setTimeout(flush, 500);
-  if (n > before) replay($('numeral'));
+  if (n > before) {
+    replay($('numeral'));
+    floatUp($('numeral-wrap'), `+${num(n - before)}`);
+  }
   render();
+  if (before < day && n >= day) {
+    if ($('floor').open) burst($('floor-num'), { colors: ['#10176f', '#ffffff', '#1b26b8'] });
+    else burst($('numeral'));
+  }
   celebrate(had);
 }
 
-const earnedNames = () => L.badges(profile, today).filter((b) => b.earned).map((b) => b.name);
-/** Announce badges earned since `had`. Floor mode covers the toast, so they wait until it closes. */
+const reached = () => [
+  ...L.badges(profile, today).filter((b) => b.earned).map((b) => `New badge: ${b.name}`),
+  ...L.climb(L.lifetimeTotal(profile.logs)).steps.filter((s) => s.share === 1).map((s) => `Climbed past: ${s.name}`),
+];
+/** Announce what was reached since `had`. Floor mode covers the toast, so news waits until it closes. */
 function celebrate(had = []) {
-  const now = earnedNames();
-  freshBadges = [...new Set([...freshBadges, ...now.filter((name) => !had.includes(name))])].filter((name) => now.includes(name));
-  if ($('floor').open || !freshBadges.length) return;
-  toast(`New badge${freshBadges.length === 1 ? '' : 's'}: ${freshBadges.join(', ')}`);
-  freshBadges = [];
+  const now = reached();
+  fresh = [...new Set([...fresh, ...now.filter((news) => !had.includes(news))])].filter((news) => now.includes(news));
+  if ($('floor').open || !fresh.length) return;
+  toast(fresh.length > 3 ? `${fresh.slice(0, 3).join('. ')}, and ${fresh.length - 3} more` : fresh.join('. '));
+  burst($('toast'), { count: 50 });
+  fresh = [];
 }
 
 // Taps are batched so a set of 100 isn't 100 database writes.
@@ -151,6 +167,12 @@ function render() {
   show('sync-btn', store && !user && cloud);
   const prestige = profile?.years.length ?? 0;
   document.documentElement.dataset.prestige = prestige && ((prestige - 1) % 4) + 1;
+  const asCalendar = tracking && calendarView;
+  show('ramp-view', !asCalendar);
+  show('calendar-view', asCalendar);
+  $('view-btn').textContent = asCalendar ? 'Show as climb' : 'Show as calendar';
+  show('climb', landing || tracking);
+  show('insights', tracking && L.dayNumber(profile.startDate, today) >= 1);
   if (loading) return;
 
   view = tracking ? L.summarize(profile, today) : null;
@@ -178,6 +200,12 @@ function render() {
     todayNumber: view?.todayNumber ?? 0,
     months: monthTicks(startDate),
   });
+  if (asCalendar) calendar.update({ ...view, startDate, selected });
+  if (landing) renderClimb(climbIds, L.triangle(selected), { demoDay: selected });
+  if (tracking) {
+    renderClimb(climbIds, L.lifetimeTotal(profile.logs));
+    if (view.lastOpen) renderInsights(insightIds, { profile, view, today, describe, shortDate, onSelect: (day) => { select(day); $('stage').scrollIntoView({ behavior: 'smooth' }); } });
+  }
 }
 
 function renderTracker() {
@@ -219,6 +247,7 @@ function renderTracker() {
   document.querySelector('[data-add="-1"]').disabled = count === 0;
   if (document.activeElement !== $('exact')) $('exact').value = count;
   show('today-btn', selected !== homeDay());
+  show('share-btn', lastOpen);
   $('today-btn').textContent = todayNumber < 1 ? 'Back to day 1' : todayNumber > L.DAYS ? 'Go to day 365' : 'Back to today';
 
   $('s-total').textContent = num(total);
@@ -256,6 +285,23 @@ function select(day) {
 }
 
 const ramp = new Ramp($('ramp'), $('tip'), { onSelect: select, describe });
+const calendar = new Calendar($('calendar'), $('calendar-tip'), { onSelect: select, describe });
+const climbIds = { line: $('c-line'), list: $('c-list') };
+const insightIds = {
+  week: $('i-week'), days: $('i-days'), weekdayLine: $('i-weekday-line'), weekdays: $('i-weekdays'), records: $('i-records'),
+};
+
+// Small preferences for this browser. Storage can be blocked, which only means they aren't remembered.
+const pref = {
+  get: (key) => { try { return localStorage.getItem(`plusone.${key}`) === '1'; } catch { return false; } },
+  set: (key, on) => { try { localStorage.setItem(`plusone.${key}`, on ? '1' : '0'); } catch { /* not remembered */ } },
+};
+let calendarView = pref.get('calendar');
+$('view-btn').onclick = () => {
+  calendarView = !calendarView;
+  pref.set('calendar', calendarView);
+  render();
+};
 
 /* ---------- landing and accounts ---------- */
 
@@ -363,9 +409,32 @@ function renderFloor() {
   $('floor-hint').textContent = left > 0 ? 'Tap anywhere with your nose, chin or hand' : `Day ${selected} done`;
   $('floor-sub').textContent = left > 0 ? `to go, ${num(count)} done` : 'pushups';
   $('floor-undo').disabled = count === 0;
+  $('floor').style.setProperty('--fill', `${Math.min(1, count / selected) * 100}%`);
+  renderPace();
 }
+/** Time since the first tap, and the pace once there's enough of a set to judge. */
+function renderPace() {
+  const seconds = floorStart ? Math.floor(((floorEnd || performance.now()) - floorStart) / 1000) : 0;
+  const clock = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  $('floor-pace').textContent = !floorStart ? '' : floorReps >= 5 && seconds >= 5 ? `${clock}, ${Math.round((floorReps * 60) / seconds)} a minute` : clock;
+}
+let floorStart = 0, floorEnd = 0, floorReps = 0, floorClock = 0;
+let sound = pref.get('sound');
+const renderSound = () => {
+  $('floor-sound').textContent = sound ? 'Sound on' : 'Sound off';
+  $('floor-sound').setAttribute('aria-pressed', sound);
+};
+$('floor-sound').onclick = () => {
+  sound = !sound;
+  pref.set('sound', sound);
+  renderSound();
+  if (sound) repSound(0.5, false);
+};
 $('floor-btn').onclick = () => {
   floorDate = today;
+  floorStart = floorEnd = floorReps = 0;
+  floorClock = setInterval(renderPace, 1000);
+  renderSound();
   $('floor').showModal();
   $('floor-tap').focus({ focusVisible: false });
   renderFloor();
@@ -375,18 +444,28 @@ $('floor-tap').onclick = () => {
   const now = performance.now();
   if (now - lastTap < 200) return; // a face often lands twice
   lastTap = now;
+  floorStart ||= now;
+  floorReps++;
+  const finishing = view.counts[selected] + 1 === selected;
+  if (finishing) floorEnd = now; // the clock stops when the day is done
   add(1);
+  if (sound) repSound(Math.min(1, view.counts[selected] / selected), finishing);
   replay($('floor-num'));
   navigator.vibrate?.(20);
 };
-$('floor-undo').onclick = () => add(-1);
+$('floor-undo').onclick = () => {
+  floorReps = Math.max(0, floorReps - 1);
+  if (view.counts[selected] <= selected) floorEnd = 0;
+  add(-1);
+};
 $('floor-close').onclick = () => $('floor').close();
 $('floor').onclose = () => {
   floorDate = null;
+  clearInterval(floorClock);
   flush();
   wakeLock?.release();
   wakeLock = null;
-  if (profile) celebrate(earnedNames());
+  if (profile) celebrate(reached());
 };
 
 /* ---------- profile ---------- */
@@ -477,7 +556,7 @@ $('r-go').onclick = () => {
 
 function prestigeTo(start) {
   flush();
-  const had = earnedNames();
+  const had = reached();
   profile.years = [...profile.years, profile.startDate];
   profile.startDate = start;
   selected = homeDay();
@@ -487,6 +566,34 @@ function prestigeTo(start) {
   publishEntry();
   celebrate(had);
 }
+
+/* ---------- share card ---------- */
+
+let cardUrl = '';
+let cardFile = null;
+$('share-btn').onclick = async () => {
+  try {
+    const blob = await shareCard({
+      day: homeDay(), view, prestige: profile.years.length,
+      climbed: height(L.climb(L.lifetimeTotal(profile.logs)).metres),
+    });
+    URL.revokeObjectURL(cardUrl);
+    cardUrl = URL.createObjectURL(blob);
+    cardFile = new File([blob], 'plus-one.png', { type: 'image/png' });
+    $('h-image').src = $('h-save').href = cardUrl;
+    show('h-share', navigator.canShare?.({ files: [cardFile] }));
+    $('share').showModal();
+  } catch (err) {
+    console.error(err);
+    toast('Couldn’t make the image. Try again.');
+  }
+};
+$('h-share').onclick = () => navigator.share({ files: [cardFile] }).catch((err) => {
+  if (err.name === 'AbortError') return; // they closed the share menu
+  $('share').close();
+  toast('Sharing didn’t work. Save the image instead.');
+});
+$('h-close').onclick = () => $('share').close();
 
 /* ---------- leaderboard ---------- */
 

@@ -90,3 +90,31 @@ test('prestige keeps totals, badges and an unbroken streak', () => {
   const gap = { ...p, startDate: '2028-01-02', logs: { ...year1.logs, '2028-01-02': 1 } };
   assert.equal(L.summarize(gap, '2028-01-02').streak, 1);
 });
+
+test('the climb fills one landmark at a time', () => {
+  assert.equal(L.climb(0).next.name, 'Double-decker bus');
+  const c = L.climb(250); // 100 m: past Big Ben, partway to the Great Pyramid
+  assert.deepEqual([c.metres, c.next.name], [100, 'Great Pyramid']);
+  assert.deepEqual(c.steps.slice(0, 4).map((s) => s.share > 0 && s.share < 1), [false, false, true, false]);
+  assert.equal(L.climb(L.YEAR_TOTAL).next.name, 'Edge of space');
+  assert.equal(L.climb(1e6).next, null);
+});
+
+test('insights skip an unfinished today and count late days as off time', () => {
+  const startDate = '2027-01-01'; // a Friday
+  const p = { startDate, logs: { ...L.caughtUpLogs(startDate, '2027-01-15'), '2027-01-15': 3 }, late: { '2027-01-08': true } };
+  const s = L.insights(p, '2027-01-15');
+  assert.deepEqual([s.days, s.longest, s.lastWeek, s.weekBefore], [14, 14, 77, 28]);
+  assert.deepEqual(s.weekdays[5], { days: 2, onTime: 1 });
+  assert.equal(s.best.date, '2027-01-14');
+  assert.deepEqual([s.left, s.daysLeft], [L.YEAR_TOTAL - 105 - 3, 351]);
+  const empty = L.insights({ startDate, logs: {} }, startDate);
+  assert.deepEqual([empty.days, empty.best, empty.average, empty.weekBefore], [0, null, 0, null]);
+  assert.equal(L.insights({ startDate, logs: {} }, '2026-12-01').daysLeft, 365);
+});
+
+test('longest streak runs across back-to-back years but not a gap', () => {
+  const logs = { ...L.caughtUpLogs('2027-01-01', '2028-01-01'), '2028-01-01': 1, '2028-01-02': 2 };
+  assert.equal(L.insights({ startDate: '2028-01-01', years: ['2027-01-01'], logs }, '2028-01-02').longest, 367);
+  assert.equal(L.insights({ startDate: '2028-01-02', years: ['2027-01-01'], logs }, '2028-01-02').longest, 365);
+});

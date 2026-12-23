@@ -144,3 +144,59 @@ export function liveStreak({ streak, streakThrough, startDate }, today) {
   // Two days, not one: the owner's calendar can be a day behind the viewer's.
   return daysBetween(streakThrough, today) <= 2 ? streak : 0;
 }
+
+/* ---------- the climb: pushups as height ---------- */
+
+export const METRES_PER_PUSHUP = 0.4; // roughly how far your shoulders travel on the way up
+export const LANDMARKS = [
+  ['Double-decker bus', 4.4], ['Big Ben', 96], ['Great Pyramid', 139], ['Eiffel Tower', 330],
+  ['Burj Khalifa', 828], ['Ben Nevis', 1345], ['Mount Fuji', 3776], ['Mont Blanc', 4806],
+  ['Kilimanjaro', 5895], ['Mount Everest', 8849], ['Cruising airliner', 11000],
+  ['Olympus Mons', 21900], ['Edge of space', 100000],
+].map(([name, metres]) => ({ name, metres }));
+
+/** How high `total` pushups add up to, and each landmark's share of the way up from the one before it. */
+export function climb(total) {
+  const metres = Math.round(total * METRES_PER_PUSHUP * 10) / 10;
+  const steps = LANDMARKS.map((mark, i) => {
+    const from = LANDMARKS[i - 1]?.metres ?? 0;
+    return { ...mark, share: Math.min(1, Math.max(0, (metres - from) / (mark.metres - from))) };
+  });
+  return { metres, steps, next: steps.find((s) => s.share < 1) ?? null };
+}
+
+/* ---------- insights ---------- */
+
+/** Patterns across every year logged. Today only counts once it's finished. */
+export function insights(profile, today) {
+  const years = allYears(profile, today);
+  const days = years.flatMap(({ startDate, lastOpen, counts, meh }) =>
+    Array.from({ length: lastOpen }, (_, i) => ({
+      date: dateOfDay(startDate, i + 1), count: counts[i + 1], done: counts[i + 1] > i, late: meh[i + 1],
+    }))).filter((d) => d.date < today || d.done);
+
+  const weekdays = Array.from({ length: 7 }, () => ({ days: 0, onTime: 0 })); // Sunday first
+  let best = null, longest = 0, run = 0, previous = null;
+  for (const d of days) {
+    const weekday = weekdays[new Date(toUTC(d.date)).getUTCDay()];
+    weekday.days++;
+    if (d.done && !d.late) weekday.onTime++;
+    if (d.count > (best?.count ?? 0)) best = d;
+    if (previous && daysBetween(previous, d.date) !== 1) run = 0;
+    run = d.done ? run + 1 : 0;
+    longest = Math.max(longest, run);
+    previous = d.date;
+  }
+  const sum = (list) => list.reduce((n, d) => n + d.count, 0);
+
+  const { counts, lastOpen, todayNumber } = years.at(-1);
+  let left = 0;
+  for (let day = 1; day <= DAYS; day++) left += Math.max(0, day - counts[day]);
+  const daysLeft = DAYS - lastOpen + (lastOpen === todayNumber && counts[lastOpen] < lastOpen ? 1 : 0);
+  return {
+    days: days.length, weekdays, best, longest, left, daysLeft,
+    average: days.length ? Math.round(sum(days) / days.length) : 0,
+    lastWeek: sum(days.slice(-7)),
+    weekBefore: days.length >= 14 ? sum(days.slice(-14, -7)) : null,
+  };
+}
