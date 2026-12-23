@@ -1,8 +1,8 @@
-# PushCount
+# Plus One
 
 Do 1 pushup on day 1, 2 on day 2, and so on up to 365 on day 365. That adds up to 66,795.
 
-PushCount is a static site (plain HTML, CSS and JavaScript, no build step) that runs on GitHub Pages. Firebase provides Google sign-in and stores each account's progress. Without an account, progress is saved in the browser.
+Plus One is a static site (plain HTML, CSS and JavaScript, no build step) that runs on GitHub Pages. Firebase provides Google sign-in and stores each account's progress. Without an account, progress is saved in the browser.
 
 ## Turn on Google sign-in
 
@@ -19,7 +19,7 @@ The config values, including `apiKey`, are public identifiers and are safe to co
 
 ## Publish
 
-Push to `main`, then in the GitHub repo open **Settings > Pages** and choose **Deploy from a branch**, `main`, `/ (root)`. The site will be at <https://crowley2012.github.io/PushCount/>.
+Push to `main`, then in the GitHub repo open **Settings > Pages** and choose **Deploy from a branch**, `main`, `/ (root)`. The site will be at <https://crowley2012.github.io/plus-one/>.
 
 ## Develop
 
