@@ -33,3 +33,5 @@ To test sign-in without a real project, run `npx firebase-tools emulators:start 
 ## Data
 
 Each account has one private document, `users/{uid}`: `{ startDate: "2027-01-01", logs: { "2027-01-01": 1 } }`.
+
+Each account also has a `leaderboard/{uid}` summary (name, start date, total, days done, streak) that any signed-in user can read. Totals are self-reported. After changing `firestore.rules`, publish it again in the Firebase console.

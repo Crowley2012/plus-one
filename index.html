@@ -18,6 +18,7 @@
   <div class="bar-end">
     <button class="btn quiet" id="sync-btn" type="button" hidden>Sign in to sync</button>
     <button class="btn quiet" id="exit-btn" type="button" hidden>Sign out</button>
+    <button class="btn quiet" id="board-btn" type="button" hidden>Leaderboard</button>
     <button class="avatar" id="profile-btn" type="button" aria-label="Your profile" hidden></button>
   </div>
 </header>
@@ -36,6 +37,7 @@
         <svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.7 1.2 9.2 3.6l6.9-6.9C35.9 2.4 30.5 0 24 0 14.6 0 6.5 5.4 2.6 13.2l8 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M47 24.6c0-1.6-.2-3.1-.4-4.6H24v9h12.9c-.6 3-2.3 5.500-4.800 7.200l7.700 6C44.400 38 47 31.800 47 24.600z"/><path fill="#FBBC05" d="M10.500 28.600c-.5-1.500-.8-3-.8-4.600s.3-3.100.8-4.600l-8-6.200C.9 16.500 0 20.100 0 24s.9 7.500 2.600 10.800l7.900-6.200z"/><path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.700-6c-2.200 1.400-4.900 2.300-8.200 2.300-6.300 0-11.600-4.200-13.500-9.900l-8 6.200C6.500 42.600 14.600 48 24 48z"/></svg>
         Continue with Google
       </button>
+      <p class="fine">Signing in lists your first name and stats on the leaderboard. You can change the name.</p>
       <button class="btn link" id="guest-btn" type="button">Try it without an account</button>
     </div>
 
@@ -119,6 +121,30 @@
   <div class="row foot">
     <button class="btn link" id="p-signout" type="button">Sign out</button>
     <button class="btn link" id="p-delete" type="button">Delete my pushup data</button>
+  </div>
+</dialog>
+
+<dialog class="sheet wide" id="board" aria-labelledby="b-title">
+  <div class="row head">
+    <h2 id="b-title">Leaderboard</h2>
+    <label class="sortby">Rank by <select id="b-sort"><option value="total">Pushups</option><option value="streak">Streak</option></select></label>
+  </div>
+  <p id="b-message" role="status"></p>
+  <div class="scroll" id="b-scroll">
+    <table>
+      <thead><tr><th scope="col"><span class="sr">Rank</span></th><th scope="col">Name</th><th scope="col">Pushups</th><th scope="col">Streak</th><th scope="col">Days done</th></tr></thead>
+      <tbody id="b-rows"></tbody>
+    </table>
+  </div>
+  <form class="join" id="b-form">
+    <label class="note" for="b-name">Your name on the leaderboard</label>
+    <div class="row">
+      <input type="text" id="b-name" maxlength="24" required autocomplete="nickname">
+      <button class="btn primary" id="b-join" type="submit">Save name</button>
+    </div>
+  </form>
+  <div class="row foot end">
+    <button class="btn" id="b-close" type="button">Close</button>
   </div>
 </dialog>
 

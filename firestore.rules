@@ -19,5 +19,29 @@ service cloud.firestore {
       allow read, delete: if isOwner();
       allow create, update: if isOwner() && isValid();
     }
+
+    // Public summary for the leaderboard. Signed-in users can read all; you can only write your own.
+    match /leaderboard/{uid} {
+      function isMe() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+      function isEntry() {
+        let d = request.resource.data;
+        let fields = ['name', 'startDate', 'total', 'daysDone', 'streak', 'streakThrough'];
+        return d.keys().hasOnly(fields)
+          && d.keys().hasAll(fields)
+          && d.name is string && d.name.size() >= 1 && d.name.size() <= 24
+          && d.startDate is string && d.startDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && d.streakThrough is string && d.streakThrough.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && d.total is int && d.total <= 365 * 9999
+          && d.daysDone is int && d.daysDone >= 0 && d.daysDone <= 365
+          && d.streak is int && d.streak >= 0 && d.streak <= d.daysDone
+          // Finishing n different days takes at least 1 + 2 + ... + n pushups.
+          && d.total * 2 >= d.daysDone * (d.daysDone + 1);
+      }
+      allow read: if request.auth != null;
+      allow create, update: if isMe() && isEntry();
+      allow delete: if isMe();
+    }
   }
 }

@@ -44,3 +44,14 @@ test('input cleaning', () => {
   assert.equal(L.isISODate('2027-02-30'), false);
   assert.equal(L.isISODate(''), false);
 });
+
+test('leaderboard entries and lapsed streaks', () => {
+  const p = { startDate: '2027-01-01', logs: { '2027-01-01': 1, '2027-01-02': 2 } };
+  const e = L.boardEntry(p, 'Sam', '2027-01-03');
+  assert.deepEqual(e, { name: 'Sam', startDate: '2027-01-01', total: 3, daysDone: 2, streak: 2, streakThrough: '2027-01-02' });
+  assert.equal(L.boardEntry(p, 'Sam', '2027-01-02').streakThrough, '2027-01-02');
+  assert.equal(L.liveStreak(e, '2027-01-04'), 2);
+  assert.equal(L.liveStreak(e, '2027-01-05'), 0);
+  const full = L.boardEntry({ ...p, logs: L.caughtUpLogs('2027-01-01', '2028-06-01') }, 'Sam', '2028-01-20');
+  assert.equal(L.liveStreak(full, '2028-06-01'), 365);
+});

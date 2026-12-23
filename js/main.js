@@ -23,18 +23,24 @@ let today = L.localISO();
 let selected = DEMO_DAY;
 let pending = {};      // counts not yet handed to the store
 let flushTimer = 0;
+let board = null;      // leaderboard access, signed-in users only
+let myEntry;           // own leaderboard entry; undefined = not loaded, null = none yet
+let unwatchBoard = null;
 
 /* ---------- store switching ---------- */
 
 function openStore(next) {
   flush();
+  unwatchBoard?.();
+  unwatchBoard = board = null;
+  myEntry = undefined;
   unsubscribe?.();
   unsubscribe = null;
   store = next;
   profile = undefined;
   view = null;
   selected = DEMO_DAY;
-  for (const id of ['floor', 'profile']) if ($(id).open) $(id).close();
+  for (const id of ['floor', 'profile', 'board']) if ($(id).open) $(id).close();
   if (!store) return render();
   render();
   unsubscribe = store.subscribe((data) => {
@@ -42,7 +48,7 @@ function openStore(next) {
     profile = data && { startDate: data.startDate, logs: { ...data.logs, ...pending } };
     if (profile && first) selected = homeDay();
     render();
-    if (profile && first) ramp.intro();
+    if (profile && first) { ramp.intro(); publishEntry(); }
   }, () => toast('Couldn’t load your data. Reload to try again.'));
 }
 
@@ -71,6 +77,7 @@ function flush() {
   const changes = pending;
   pending = {};
   store.setCounts(changes).catch(saveFailed);
+  publishEntry();
 }
 const saveFailed = (err) => { console.error(err); toast('That didn’t save. Check your connection and try again.'); };
 
@@ -112,6 +119,7 @@ function render() {
   show('stats', tracking);
   show('key', tracking);
   show('profile-btn', tracking);
+  show('board-btn', tracking && board);
   show('exit-btn', user && !tracking);
   show('sync-btn', store && !user && cloud);
   if (loading) return;
@@ -350,14 +358,104 @@ $('p-save').onclick = () => {
   selected = homeDay();
   render();
   store.setStart(start).catch(saveFailed);
+  publishEntry();
 };
 $('p-signout').onclick = signOut;
 $('p-delete').onclick = () => {
-  if (!confirm('Delete every pushup you’ve logged? This can’t be undone.')) return;
+  if (!confirm('Delete every pushup you’ve logged, including your leaderboard entry? This can’t be undone.')) return;
   clearTimeout(flushTimer);
   pending = {};
   $('profile').close();
   store.remove().catch(saveFailed);
+  board?.remove().catch(saveFailed);
+};
+
+/* ---------- leaderboard ---------- */
+
+function openAccount() {
+  openStore(cloud.store(user.uid));
+  board = cloud.board(user.uid);
+  unwatchBoard = board.watchMine((entry) => {
+    const first = myEntry === undefined;
+    myEntry = entry;
+    if (first) publishEntry();
+  }, console.error);
+  render();
+}
+
+const defaultName = () => (user.displayName ?? '').trim().split(/\s+/)[0].slice(0, 24) || 'Anonymous';
+
+// Runs after this device's own changes and on load, never in reply to another
+// device's update, so two open devices can't keep overwriting each other.
+function publishEntry() {
+  if (myEntry === undefined || !profile) return;
+  const entry = L.boardEntry(profile, myEntry?.name ?? defaultName(), today);
+  if (myEntry && Object.keys(entry).every((k) => entry[k] === myEntry[k])) return;
+  board.publish(entry).catch(console.error);
+}
+
+let boardRows = [];
+async function loadBoard() {
+  const source = board;
+  try {
+    const rows = await source.top();
+    if (source !== board) return;
+    boardRows = rows;
+    renderBoard();
+  } catch (err) {
+    console.error(err);
+    $('b-message').textContent = 'The leaderboard didn’t load. Close it and try again.';
+    show('b-message', true);
+  }
+}
+
+function renderBoard() {
+  const by = $('b-sort').value;
+  const rows = boardRows
+    .map((r) => ({ ...r, streak: L.liveStreak(r, today) }))
+    .sort((a, b) => b[by] - a[by] || b.total - a.total);
+  show('b-message', !rows.length);
+  $('b-message').textContent = 'Nobody is on the board yet.';
+  show('b-scroll', rows.length);
+  $('b-rows').replaceChildren(...rows.map((r) => {
+    const tr = document.createElement('tr');
+    tr.classList.toggle('me', r.uid === user.uid);
+    const day = L.dayNumber(r.startDate, today);
+    const cell = (text, sub) => {
+      const td = tr.insertCell();
+      td.textContent = text;
+      if (sub) td.append(Object.assign(document.createElement('small'), { textContent: sub }));
+    };
+    cell(1 + rows.findIndex((o) => o[by] === r[by]));
+    cell(r.uid === user.uid ? `${r.name} (you)` : r.name,
+      day < 1 ? `Starts ${shortDate(r.startDate)}` : day > L.DAYS ? 'Year finished' : `On day ${day}`);
+    cell(num(r.total));
+    cell(num(r.streak));
+    cell(num(r.daysDone));
+    return tr;
+  }));
+}
+
+$('board-btn').onclick = () => {
+  boardRows = [];
+  $('b-message').textContent = 'Loading…';
+  show('b-message', true);
+  show('b-scroll', false);
+  $('b-name').value = myEntry?.name ?? defaultName();
+  $('board').showModal();
+  flush();
+  loadBoard();
+};
+$('b-sort').onchange = renderBoard;
+$('b-close').onclick = () => $('board').close();
+$('b-form').onsubmit = async (e) => {
+  e.preventDefault();
+  const name = $('b-name').value.trim();
+  if (!name) return toast('Enter a name for the leaderboard.');
+  try {
+    await board.publish(L.boardEntry(profile, name, today));
+    await loadBoard();
+  } catch (err) { $('board').close(); saveFailed(err); }
 };
 
 /* ---------- clock and lifecycle ---------- */
@@ -395,7 +493,7 @@ if (firebaseConfig || emulator) {
     cloud = initCloud(emulator ? { projectId: 'demo-pushcount', apiKey: 'demo', authDomain: 'localhost' } : firebaseConfig, { emulator });
     cloud.onUser((next) => {
       user = next;
-      if (user) openStore(cloud.store(user.uid));
+      if (user) openAccount();
       else openSignedOut();
     });
   } catch (err) {

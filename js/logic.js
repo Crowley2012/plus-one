@@ -60,3 +60,18 @@ export function caughtUpLogs(startDate, today) {
   for (let day = 1; day <= end; day++) logs[dateOfDay(startDate, day)] = day;
   return logs;
 }
+
+/** The public leaderboard summary of a profile. */
+export function boardEntry(profile, name, today) {
+  const { total, daysDone, streak, counts, todayNumber, lastOpen } = summarize(profile, today);
+  const unfinishedToday = lastOpen === todayNumber && counts[lastOpen] < lastOpen;
+  const streakThrough = dateOfDay(profile.startDate, unfinishedToday ? lastOpen - 1 : lastOpen);
+  return { name, startDate: profile.startDate, total, daysDone, streak, streakThrough };
+}
+
+/** An entry only updates when its owner opens the app, so expire streaks they let lapse. */
+export function liveStreak({ streak, streakThrough, startDate }, today) {
+  if (dayNumber(startDate, streakThrough) >= DAYS) return streak; // finished the year
+  // Two days, not one: the owner's calendar can be a day behind the viewer's.
+  return daysBetween(streakThrough, today) <= 2 ? streak : 0;
+}

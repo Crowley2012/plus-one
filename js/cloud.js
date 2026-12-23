@@ -6,6 +6,7 @@ import {
 import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager, connectFirestoreEmulator,
   doc, onSnapshot, setDoc, updateDoc, deleteDoc, FieldPath,
+  collection, query, orderBy, limit, getDocs,
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 
 export function initCloud(config, { emulator = false } = {}) {
@@ -28,6 +29,21 @@ export function initCloud(config, { emulator = false } = {}) {
       return signInWithPopup(auth, provider);
     },
     signOut: () => signOut(auth),
+    board(uid) {
+      const mine = doc(db, 'leaderboard', uid);
+      return {
+        watchMine: (cb, onError) => onSnapshot(mine, { includeMetadataChanges: true }, (snap) => {
+          // A cache miss isn't proof there's no entry; acting on it could reset a chosen name.
+          if (snap.exists() || !snap.metadata.fromCache) cb(snap.data() ?? null);
+        }, onError),
+        publish: (entry) => setDoc(mine, entry),
+        remove: () => deleteDoc(mine),
+        async top() {
+          const snap = await getDocs(query(collection(db, 'leaderboard'), orderBy('total', 'desc'), limit(100)));
+          return snap.docs.map((d) => ({ uid: d.id, ...d.data() }));
+        },
+      };
+    },
     store(uid) {
       const ref = doc(db, 'users', uid);
       return {
