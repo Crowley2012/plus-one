@@ -580,30 +580,41 @@ async function drawCard() {
   $('h-image').src = $('h-save').href = cardUrl;
 }
 const cardFailed = (err) => { console.error(err); toast('Couldn’t make the image. Try again.'); };
-// Saving and copying by hand are only for browsers that can't open a share menu with a picture.
-const showManualShare = (on) => { show('h-copy', on); show('h-save', on); };
 $('share-btn').onclick = async () => {
   let saved = null;
   try { saved = localStorage.getItem('plusone.name'); } catch { /* not remembered */ }
   $('h-name').value = user ? myEntry?.name ?? defaultName() : saved ?? '';
   try { await drawCard(); } catch (err) { return cardFailed(err); }
-  const canSend = Boolean(navigator.canShare?.({ files: [cardFile] }));
-  show('h-share', canSend);
-  $('h-copy').classList.toggle('primary', !canSend);
-  showManualShare(!canSend);
-  $('share').showModal();
+  sendCard();
 };
+/** Hand the card to the system's share menu. The dialog is only for when that can't open. */
+async function sendCard() {
+  if (!navigator.share) return openShareDialog(true);
+  // The link goes in the text: messaging apps often drop a separate url when there's a picture.
+  const text = shareMessage(), full = { files: [cardFile], text };
+  try {
+    await navigator.share(navigator.canShare?.(full) ? full : { text }); // some browsers only share text
+    $('share').close();
+  } catch (err) {
+    // They closed the share menu, or tapped again while it was opening.
+    if (err.name === 'AbortError' || err.name === 'InvalidStateError') return;
+    console.error(err);
+    // Drawing took so long that the tap no longer counts, so a fresh tap in the dialog will do.
+    openShareDialog(err.name !== 'NotAllowedError' || $('share').open);
+  }
+}
+function openShareDialog(byHand) {
+  show('h-share', navigator.share);
+  $('h-copy').classList.toggle('primary', !navigator.share);
+  show('h-copy', byHand);
+  show('h-save', byHand);
+  if (!$('share').open) $('share').showModal();
+}
+$('h-share').onclick = sendCard;
 $('h-name').oninput = () => {
   if (!user) try { localStorage.setItem('plusone.name', $('h-name').value.trim()); } catch { /* not remembered */ }
   drawCard().catch(cardFailed);
 };
-// The link goes in the text: messaging apps often drop a separate url when there's a picture.
-$('h-share').onclick = () => navigator.share({ files: [cardFile], text: shareMessage() }).catch((err) => {
-  // They closed the share menu, or tapped again while it was opening.
-  if (err.name === 'AbortError' || err.name === 'InvalidStateError') return;
-  console.error(err);
-  showManualShare(true);
-});
 $('h-copy').onclick = async () => {
   try {
     await navigator.clipboard.writeText(shareMessage());

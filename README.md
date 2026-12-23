@@ -29,7 +29,7 @@ The config values, including `apiKey`, are public identifiers and are safe to co
 - **The climb** counts 40 cm per pushup, all time, against landmarks from a double-decker bus to the edge of space.
 - **How it's going** shows the last two weeks, how often each weekday is finished (on time or late), and records.
 - The year can be shown as a climb or a calendar. That choice and floor mode's sound setting are remembered per browser.
-- **Share your progress** draws an image in the browser. It carries the name you choose and a link to the site. **Share** opens the phone's or computer's own share menu with the image and link. Browsers that can't do that get **Copy link** and **Save image** instead. Nothing is uploaded unless you send it.
+- **Share your progress** draws an image in the browser. It carries the name you choose and a link to the site. It opens the phone's or computer's own share menu with the image, message and link, or just the message and link if the browser can't share images. Browsers with no share menu get **Copy link** and **Save image** instead. Nothing is uploaded unless you send it.
 
 ## Publish
 
