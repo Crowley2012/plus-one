@@ -1,7 +1,8 @@
-// Google sign-in and per-account storage. Loaded only when Firebase is configured.
+// Google and email sign-in, and per-account storage. Loaded only when Firebase is configured.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
 import {
   getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged, connectAuthEmulator,
+  createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, updateProfile,
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager, connectFirestoreEmulator,
@@ -28,6 +29,13 @@ export function initCloud(config, { emulator = false } = {}) {
       provider.setCustomParameters({ prompt: 'select_account' });
       return signInWithPopup(auth, provider);
     },
+    emailSignIn: (email, password) => signInWithEmailAndPassword(auth, email, password),
+    async emailSignUp(email, password, displayName) {
+      const { user } = await createUserWithEmailAndPassword(auth, email, password);
+      // The account exists by now, so a missing name isn't a failed sign-up. It can be set on the leaderboard.
+      await updateProfile(user, { displayName }).catch(console.error);
+    },
+    resetPassword: (email) => sendPasswordResetEmail(auth, email),
     signOut: () => signOut(auth),
     board(uid) {
       const mine = doc(db, 'leaderboard', uid);

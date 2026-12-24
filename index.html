@@ -17,8 +17,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
 <!-- The versions below are written by `npm run stamp`. -->
-<script type="importmap">{"imports":{"./js/board.js":"./js/board.js?v=7903ab6d","./js/calendar.js":"./js/calendar.js?v=7903ab6d","./js/climb.js":"./js/climb.js?v=7903ab6d","./js/cloud.js":"./js/cloud.js?v=7903ab6d","./js/config.js":"./js/config.js?v=7903ab6d","./js/fx.js":"./js/fx.js?v=7903ab6d","./js/guest.js":"./js/guest.js?v=7903ab6d","./js/insights.js":"./js/insights.js?v=7903ab6d","./js/logic.js":"./js/logic.js?v=7903ab6d","./js/main.js":"./js/main.js?v=7903ab6d","./js/medals.js":"./js/medals.js?v=7903ab6d","./js/ramp.js":"./js/ramp.js?v=7903ab6d","./js/share.js":"./js/share.js?v=7903ab6d"}}</script>
-<link rel="stylesheet" href="style.css?v=7903ab6d">
+<script type="importmap">{"imports":{"./js/board.js":"./js/board.js?v=7a4cf802","./js/calendar.js":"./js/calendar.js?v=7a4cf802","./js/climb.js":"./js/climb.js?v=7a4cf802","./js/cloud.js":"./js/cloud.js?v=7a4cf802","./js/config.js":"./js/config.js?v=7a4cf802","./js/fx.js":"./js/fx.js?v=7a4cf802","./js/guest.js":"./js/guest.js?v=7a4cf802","./js/insights.js":"./js/insights.js?v=7a4cf802","./js/logic.js":"./js/logic.js?v=7a4cf802","./js/main.js":"./js/main.js?v=7a4cf802","./js/medals.js":"./js/medals.js?v=7a4cf802","./js/ramp.js":"./js/ramp.js?v=7a4cf802","./js/share.js":"./js/share.js?v=7a4cf802"}}</script>
+<link rel="stylesheet" href="style.css?v=7a4cf802">
 </head>
 <body>
 <header class="bar">
@@ -50,6 +50,7 @@
         <svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.7 1.2 9.2 3.6l6.9-6.9C35.9 2.4 30.5 0 24 0 14.6 0 6.5 5.4 2.6 13.2l8 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M47 24.6c0-1.6-.2-3.1-.4-4.6H24v9h12.9c-.6 3-2.3 5.500-4.800 7.200l7.700 6C44.400 38 47 31.800 47 24.600z"/><path fill="#FBBC05" d="M10.500 28.600c-.5-1.500-.8-3-.8-4.600s.3-3.100.8-4.600l-8-6.200C.9 16.500 0 20.100 0 24s.9 7.500 2.600 10.800l7.900-6.200z"/><path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.700-6c-2.200 1.400-4.900 2.300-8.200 2.300-6.300 0-11.600-4.200-13.500-9.900l-8 6.200C6.500 42.600 14.600 48 24 48z"/></svg>
         Continue with Google
       </button>
+      <button class="btn wide" id="email-btn" type="button">Continue with email</button>
       <p class="fine">Signing in lists your first name and stats on the leaderboard. You can change the name.</p>
       <button class="btn link" id="guest-btn" type="button">Try it without an account</button>
     </div>
@@ -191,6 +192,30 @@
   </div>
 </dialog>
 
+<dialog class="sheet" id="auth" aria-labelledby="a-title">
+  <h2 id="a-title">Sign in</h2>
+  <div id="a-google-row">
+    <button class="btn google" id="a-google" type="button">
+      <svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.7 1.2 9.2 3.6l6.9-6.9C35.9 2.4 30.5 0 24 0 14.6 0 6.5 5.4 2.6 13.2l8 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M47 24.6c0-1.6-.2-3.1-.4-4.6H24v9h12.9c-.6 3-2.3 5.500-4.800 7.200l7.700 6C44.400 38 47 31.800 47 24.600z"/><path fill="#FBBC05" d="M10.500 28.600c-.5-1.500-.8-3-.8-4.600s.3-3.100.8-4.600l-8-6.200C.9 16.500 0 20.100 0 24s.9 7.500 2.600 10.800l7.900-6.200z"/><path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.700-6c-2.200 1.400-4.900 2.300-8.200 2.300-6.300 0-11.600-4.200-13.500-9.900l-8 6.200C6.500 42.600 14.600 48 24 48z"/></svg>
+      Continue with Google
+    </button>
+    <p class="or">or use your email</p>
+  </div>
+  <form class="auth-form" id="a-form">
+    <label id="a-name-row" hidden>First name <input type="text" id="a-name" maxlength="24" autocomplete="given-name"></label>
+    <label>Email <input type="email" id="a-email" required autocomplete="email"></label>
+    <label id="a-password-row">Password <input type="password" id="a-password" required autocomplete="current-password"></label>
+    <p class="note" id="a-note" hidden>Your first name and stats go on the leaderboard. You can change the name.</p>
+    <p class="auth-message" id="a-message" role="status"></p>
+    <button class="btn primary" id="a-submit" type="submit">Sign in</button>
+  </form>
+  <button class="btn link" id="a-forgot" type="button">Forgot your password?</button>
+  <div class="row foot">
+    <button class="btn link" id="a-swap" type="button">Create an account</button>
+    <button class="btn" id="a-close" type="button">Close</button>
+  </div>
+</dialog>
+
 <dialog class="sheet wide" id="badges" aria-labelledby="g-title">
   <div class="tally">
     <h2 id="g-title">Achievements</h2>
@@ -252,6 +277,6 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 <noscript><p style="padding:2rem">Plus One needs JavaScript to run.</p></noscript>
-<script type="module" src="js/main.js?v=7903ab6d"></script>
+<script type="module" src="js/main.js?v=7a4cf802"></script>
 </body>
 </html>

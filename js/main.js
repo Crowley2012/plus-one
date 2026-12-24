@@ -21,7 +21,7 @@ const longDate = (iso) => fmtDate(iso, { weekday: 'long', month: 'long', day: 'n
 
 const DEMO_DAY = 100;
 let cloud = null;      // Firebase wrapper, once loaded
-let user = null;       // signed-in Google user
+let user = null;       // signed-in Firebase user
 let store = null;      // active store; null on the landing page
 let unsubscribe = null;
 let profile;           // undefined = loading, null = needs onboarding
@@ -53,7 +53,7 @@ function openStore(next) {
   selected = DEMO_DAY;
   onTime.clear();
   fresh = [];
-  for (const id of ['floor', 'profile', 'board', 'badges', 'prestige', 'share']) if ($(id).open) $(id).close();
+  for (const id of ['floor', 'profile', 'board', 'badges', 'prestige', 'share', 'auth']) if ($(id).open) $(id).close();
   if (!store) return render();
   render();
   unsubscribe = store.subscribe((data) => {
@@ -314,12 +314,16 @@ $('view-btn').onclick = () => {
 
 /* ---------- landing and accounts ---------- */
 
-async function signIn() {
+function cloudReady() {
   if (!cloud) {
-    return toast(firebaseConfig || emulator
-      ? 'Couldn’t reach Google sign-in. Check your connection and reload.'
-      : 'Google sign-in isn’t set up on this site yet.');
+    toast(firebaseConfig || emulator
+      ? 'Couldn’t reach sign-in. Check your connection and reload.'
+      : 'Sign-in isn’t set up on this site yet.');
   }
+  return Boolean(cloud);
+}
+async function signIn() {
+  if (!cloudReady()) return;
   try {
     await cloud.signIn();
   } catch (err) {
@@ -337,9 +341,85 @@ async function signOut() {
   await cloud.signOut().catch(() => toast('Couldn’t sign out. Try again.'));
 }
 $('signin-btn').onclick = signIn;
-$('sync-btn').onclick = signIn;
+$('email-btn').onclick = $('sync-btn').onclick = () => {
+  if (!cloudReady()) return;
+  setAuthMode('signin');
+  $('auth').showModal();
+};
+// Closed first, because a toast can't show above an open dialog.
+$('a-google').onclick = () => { $('auth').close(); signIn(); };
 $('exit-btn').onclick = signOut;
 $('guest-btn').onclick = () => openStore(guestStore());
+
+/* ---------- email sign-in ---------- */
+
+const AUTH_MODES = {
+  signin: { title: 'Sign in', submit: 'Sign in', swap: 'Create an account' },
+  signup: { title: 'Create an account', submit: 'Create account', swap: 'I already have an account' },
+  reset: { title: 'Reset your password', submit: 'Email me a link', swap: 'Back to sign in' },
+};
+const AUTH_ERRORS = {
+  'auth/invalid-credential': 'That email and password don’t match. If you joined with Google, use the Google button.',
+  'auth/email-already-in-use': 'That email already has an account. Sign in instead, or use the Google button if you joined that way.',
+  'auth/invalid-email': 'That email address doesn’t look right.',
+  'auth/missing-email': 'Enter your email address.',
+  'auth/weak-password': 'Use a password of at least 6 characters.',
+  'auth/password-does-not-meet-requirements': 'That password is too simple. Try a longer one with a mix of characters.',
+  'auth/too-many-requests': 'Too many tries. Wait a few minutes, or reset your password.',
+  'auth/user-disabled': 'This account has been turned off.',
+  'auth/network-request-failed': 'Couldn’t connect. Check your connection and try again.',
+  'auth/operation-not-allowed': 'Email sign-in isn’t turned on for this site yet.',
+};
+AUTH_ERRORS['auth/wrong-password'] = AUTH_ERRORS['auth/user-not-found'] = AUTH_ERRORS['auth/invalid-credential'];
+
+let authMode = 'signin';
+function setAuthMode(mode) {
+  authMode = mode;
+  const { title, submit, swap } = AUTH_MODES[mode];
+  $('a-title').textContent = title;
+  $('a-submit').textContent = submit;
+  $('a-swap').textContent = swap;
+  $('a-message').textContent = '';
+  const signup = mode === 'signup', reset = mode === 'reset';
+  show('a-google-row', !reset);
+  show('a-name-row', signup);
+  show('a-password-row', !reset);
+  show('a-note', signup);
+  show('a-forgot', mode === 'signin');
+  $('a-name').required = signup;
+  $('a-password').required = !reset;
+  $('a-password').minLength = signup ? 6 : 0;
+  $('a-password').autocomplete = signup ? 'new-password' : 'current-password';
+  $('a-password').value = '';
+}
+$('a-swap').onclick = () => setAuthMode(authMode === 'signin' ? 'signup' : 'signin');
+$('a-forgot').onclick = () => setAuthMode('reset');
+$('a-close').onclick = () => $('auth').close();
+$('auth').onclose = () => { $('a-password').value = ''; };
+$('a-form').onsubmit = async (e) => {
+  e.preventDefault();
+  const mode = authMode;
+  const email = $('a-email').value.trim(), password = $('a-password').value, name = $('a-name').value.trim();
+  if (mode === 'signup' && !name) { $('a-message').textContent = 'Enter your first name.'; return; }
+  const buttons = ['a-submit', 'a-swap', 'a-forgot', 'a-google'];
+  for (const id of buttons) $(id).disabled = true;
+  $('a-message').textContent = '';
+  try {
+    // Signing in closes the dialog through cloud.onUser.
+    if (mode === 'signin') await cloud.emailSignIn(email, password);
+    else if (mode === 'signup') await cloud.emailSignUp(email, password, name);
+    else {
+      // Same answer either way, so the form doesn't reveal who has an account.
+      await cloud.resetPassword(email).catch((err) => { if (err.code !== 'auth/user-not-found') throw err; });
+      $('a-message').textContent = `If ${email} has an account, a reset link is on its way. Check your spam folder too.`;
+    }
+  } catch (err) {
+    if (!AUTH_ERRORS[err.code]) console.error(err);
+    $('a-message').textContent = AUTH_ERRORS[err.code] ?? 'That didn’t work. Try again.';
+  } finally {
+    for (const id of buttons) $(id).disabled = false;
+  }
+};
 
 /* ---------- onboarding ---------- */
 

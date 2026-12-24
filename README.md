@@ -2,14 +2,14 @@
 
 Do 1 pushup on day 1, 2 on day 2, and so on up to 365 on day 365. That adds up to 66,795.
 
-Plus One is a static site (plain HTML, CSS and JavaScript, no build step) that runs on GitHub Pages. Firebase provides Google sign-in and stores each account's progress. Without an account, progress is saved in the browser.
+Plus One is a static site (plain HTML, CSS and JavaScript, no build step) that runs on GitHub Pages. Firebase provides Google and email sign-in and stores each account's progress. Without an account, progress is saved in the browser.
 
-## Turn on Google sign-in
+## Turn on sign-in
 
 This is a one-time setup that fits in Firebase's free Spark plan.
 
 1. Go to <https://console.firebase.google.com> and create a project. Analytics isn't needed.
-2. **Authentication > Get started > Sign-in method**: enable **Google** and save.
+2. **Authentication > Get started > Sign-in method**: enable **Google** and **Email/Password** (leave **Email link** off), and save.
 3. **Authentication > Settings > Authorized domains**: add `crowley2012.github.io`.
 4. **Firestore Database > Create database**: choose production mode and a nearby location.
 5. **Firestore Database > Rules**: replace the contents with [`firestore.rules`](firestore.rules) and publish.

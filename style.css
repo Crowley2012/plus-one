@@ -96,7 +96,7 @@ main { flex: 1; display: flex; flex-direction: column; }
 .panel { display: grid; gap: 1.1rem; justify-items: start; max-width: 27rem; }
 .panel p { color: var(--soft); }
 #pitch-line { min-height: 3em; font-variant-numeric: tabular-nums; }
-.btn.google { width: 100%; }
+.btn.google, .btn.wide { width: 100%; }
 
 .row.links { gap: .75rem 1.5rem; flex-wrap: wrap-reverse; align-items: center; }
 
@@ -119,7 +119,7 @@ fieldset { border: 0; padding: 0; display: grid; gap: .6rem; width: 100%; }
 .choice small { margin-left: auto; font-size: .95rem; font-weight: 400; color: var(--soft); }
 .choice input[type=date] { margin-left: auto; }
 input[type=radio], input[type=checkbox] { accent-color: var(--done); width: 1.15rem; height: 1.15rem; flex: none; }
-input[type=date], input[type=number], input[type=text], select {
+input[type=date], input[type=number], input[type=text], input[type=email], input[type=password], select {
   background: var(--deep); border: 2px solid var(--line); border-radius: 6px; padding: .4rem .6rem; min-height: 2.6rem;
 }
 .check { display: flex; gap: .7rem; align-items: center; cursor: pointer; }
@@ -245,6 +245,11 @@ dialog::backdrop { background: rgb(10 14 80 / .7); }
 .row { display: flex; gap: .6rem; }
 .row.foot { justify-content: space-between; border-top: 2px solid var(--ground); padding-top: .75rem; }
 
+.auth-form { display: grid; gap: 1rem; }
+.auth-form label { display: grid; gap: .35rem; font-weight: 600; }
+.auth-form input { width: 100%; background: var(--ground); }
+.auth-message:empty { display: none; }
+.or { margin-top: 1rem; text-align: center; color: var(--soft); }
 .sheet.wide { width: min(46rem, calc(100vw - 2rem)); }
 .row.head { justify-content: space-between; align-items: center; flex-wrap: wrap; }
 .scroll { max-height: 45dvh; overflow-y: auto; }
